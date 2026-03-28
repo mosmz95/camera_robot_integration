@@ -29,12 +29,12 @@
         </inertial>
     </link>
 
-    <joint name="${prefix}gripper_side_joint" type="fixed">
+    <!-- <joint name="${prefix}gripper_side_joint" type="fixed">
       <parent link="${prefix}ur_to_robotiq_link"/>
-      <child link="${child}"/>
+      <child link="${child}"/> -->
       <!-- <origin xyz="0 0 0.011" rpy="0 ${-pi/2} ${pi/2}"/> -->
-      <origin xyz="0 0 0.011" rpy="0 0 0"/>
-    </joint>
+      <!-- <origin xyz="0 0 0.011" rpy="0 0 0"/>
+    </joint> -->
 
   </xacro:macro>
 </robot>
