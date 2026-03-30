@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <robot xmlns:xacro="http://ros.org/wiki/xacro">
-  <xacro:macro name="ur_to_robotiq" params="prefix parent child rotation:=^|${0.0}">
+  <xacro:macro name="ur_to_robotiq" params="prefix parent child rotation:=^|${0.0} z_position:=^|${0.0}">
 
     <joint name="${prefix}ur_to_robotiq_joint" type="fixed">
       <!-- The parent link must be read from the robot model it is attached to. -->
       <parent link="${parent}"/>
       <child link="${prefix}ur_to_robotiq_link"/>
-      <origin xyz="0 0 0" rpy="0 0 ${rotation}"/>
+      <origin xyz="0 0 ${z_position}" rpy="0 0 ${rotation}"/>
     </joint>
 
     <link name="${prefix}ur_to_robotiq_link">
