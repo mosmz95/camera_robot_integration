@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <robot xmlns:xacro="http://ros.org/wiki/xacro">
-  <xacro:macro name="ur_to_camera_bracket_joint" params="prefix parent rotation:=^|${0.0}">
+  <xacro:macro name="ur_to_camera_bracket" params="prefix parent rotation:=^|${0.0}">
 
     <joint name="${prefix}ur_to_camera_bracket_joint" type="fixed">
       <!-- The parent link must be read from the robot model it is attached to. -->
