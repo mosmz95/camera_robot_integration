@@ -1,0 +1,16 @@
+handeye_tf_extractor:
+  ros__parameters:
+    calibration:
+      frame_id: tool0
+      child_frame_id: camera_color_optical_frame
+      translation: [0.0356521, -0.0866012, -0.0362167]
+      quaternion:  [0.00285653, 0.0754667, 0.997106, -0.00869077]  # xyzw
+
+    camera:
+      link_frame: camera_link
+      optical_frame: camera_color_optical_frame
+
+    publish:
+      enabled: True
+      parent_frame: tool0
+      child_frame: camera_link
