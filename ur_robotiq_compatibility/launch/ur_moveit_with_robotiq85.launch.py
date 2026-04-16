@@ -89,7 +89,7 @@ def generate_launch_description():
     moveit_config = (
         MoveItConfigsBuilder(robot_name="ur", package_name="ur_moveit_config")
         .robot_description_semantic( 
-            os.path.join(get_package_share_directory("ur_robotiq_compatibility"),"ur_robotiq.srdf.xacro"),
+            os.path.join(get_package_share_directory("ur_robotiq_compatibility"),"srdf","ur_robotiq.srdf.xacro"),
               {"name": ur_type})
         .to_moveit_configs()
     )
