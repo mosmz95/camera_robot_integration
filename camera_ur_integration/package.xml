@@ -11,7 +11,11 @@
   <depend>pyrealsense2</depend>
   <depend>opencv-python</depend>
   <depend>opencv-python-headless</depend>
+  <exec_depend>ros2launch</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
 
+
+  
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>
   <test_depend>ament_pep257</test_depend>
