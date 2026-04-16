@@ -33,28 +33,7 @@ def generate_launch_description():
     )
 
 
-    with open(yaml_file, "r") as f:
-        cfg = yaml.safe_load(f)["handeye_tf_extractor"]["ros__parameters"]
-
-    calibration_broadcast_tf_node = Node(
-        package="tf2_ros",
-        executable="static_transform_publisher",
-        output='screen',
-        arguments=[
-            "--frame-id", cfg["calibration"]["frame_id"],
-            "--child-frame-id", cfg["calibration"]["child_frame_id"],
-            "--x", str(cfg["calibration"]["translation"][0]),
-            "--y", str(cfg["calibration"]["translation"][1]),
-            "--z", str(cfg["calibration"]["translation"][2]),
-            "--qx", str(cfg["calibration"]["quaternion"][0]),
-            "--qy", str(cfg["calibration"]["quaternion"][1]),
-            "--qz", str(cfg["calibration"]["quaternion"][2]),
-            "--qw", str(cfg["calibration"]["quaternion"][3]),
-        ],
-        parameters=[
-            {"use_sim_time": False}
-        ],
-    )
+  
 
 
     aruco_detector_node = Node(
