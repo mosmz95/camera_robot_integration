@@ -134,10 +134,12 @@
   
   <!-- camera realsense d435i -->
   <xacro:arg name="use_nominal_extrinsics" default="false" />
+  <xacro:arg name="camera_name" default="camera_d435i_body" />
+
   <xacro:include filename="$(find realsense2_description)/urdf/_d435i.urdf.xacro"/>
   
   <!-- The values for the origin are not precise and the calibration of camera with respect to robot's origin is needed. -->
-  <xacro:sensor_d435i parent="camera_bracket_link" use_nominal_extrinsics="$(arg use_nominal_extrinsics)">
+  <xacro:sensor_d435i parent="camera_bracket_link" use_nominal_extrinsics="$(arg use_nominal_extrinsics)" name="$(arg camera_name)">
     <origin xyz="0.0 -0.068 0.020" rpy="0 -1.5708 1.5708"/>
   </xacro:sensor_d435i>
 
