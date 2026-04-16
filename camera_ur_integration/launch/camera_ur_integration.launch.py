@@ -25,7 +25,7 @@ def generate_launch_description():
     launch_desc_return.add_entity(arguments_declaration())
 
 
-    yaml_file = os.path.join(
+    calibration_result_file = os.path.join(
 
         get_package_share_directory("camera_ur_integration"),
           "configs", 
@@ -33,7 +33,14 @@ def generate_launch_description():
     )
 
 
-  
+    calibration_tf_publisher_node =  Node(
+
+            package='camera_ur_integration',
+            executable='calibration_tf_publisher',
+            name='calibration_tf_publisher',
+            output='screen',
+            parameters=[calibration_result_file],
+        )
 
 
     aruco_detector_node = Node(
@@ -61,7 +68,7 @@ def generate_launch_description():
     )
 
     nodes_to_be_launched = [
-        calibration_broadcast_tf_node,
+        calibration_tf_publisher_node,
         aruco_detector_node,
         pixel_coordinate_to_metric_coordinate_node,
         optical_frame_pose_obj_to_robot_origin_frame_pose_node
