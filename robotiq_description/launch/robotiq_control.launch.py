@@ -71,9 +71,30 @@ def generate_launch_description():
     )
     args.append(
         launch.actions.DeclareLaunchArgument(
+            name="hardware_protocol",
+            default_value="tcp",
+            description="Hardware backend to use for real hardware: tcp or serial",
+        )
+    )
+    args.append(
+        launch.actions.DeclareLaunchArgument(
             name="com_port",
             default_value="/dev/ttyUSB0",
-            description="Port for communicating with Robotiq hardware",
+            description="Serial port for the legacy serial Robotiq backend",
+        )
+    )
+    args.append(
+        launch.actions.DeclareLaunchArgument(
+            name="socket_host",
+            default_value="192.168.0.100",
+            description="TCP host for communicating with the Robotiq gripper",
+        )
+    )
+    args.append(
+        launch.actions.DeclareLaunchArgument(
+            name="socket_port",
+            default_value="63352",
+            description="TCP port for communicating with the Robotiq gripper",
         )
     )
 
@@ -85,8 +106,17 @@ def generate_launch_description():
             " ",
             "use_fake_hardware:=false",
             " ",
+            "hardware_protocol:=",
+            LaunchConfiguration("hardware_protocol"),
+            " ",
             "com_port:=",
             LaunchConfiguration("com_port"),
+            " ",
+            "socket_host:=",
+            LaunchConfiguration("socket_host"),
+            " ",
+            "socket_port:=",
+            LaunchConfiguration("socket_port"),
         ]
     )
 
@@ -95,14 +125,6 @@ def generate_launch_description():
             robot_description_content, value_type=str
         )
     }
-
-    update_rate_config_file = PathJoinSubstitution(
-        [
-            description_pkg_share,
-            "config",
-            "robotiq_update_rate.yaml",
-        ]
-    )
 
     controllers_file = "robotiq_controllers.yaml"
     initial_joint_controllers = PathJoinSubstitution(
@@ -114,7 +136,6 @@ def generate_launch_description():
         executable="ros2_control_node",
         parameters=[
             robot_description_param,
-            update_rate_config_file,
             initial_joint_controllers,
         ],
     )
