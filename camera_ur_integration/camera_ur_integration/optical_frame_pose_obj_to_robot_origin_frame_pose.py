@@ -33,8 +33,8 @@ class PointToBase(Node):
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
 
-        self.pub = self.create_publisher(PointStamped, self.out_topic, 10)
-        self.sub = self.create_subscription(PointStamped, self.in_topic, self.cb, 10)
+        self.pub = self.create_publisher(PointStamped, self.out_topic, 1)
+        self.sub = self.create_subscription(PointStamped, self.in_topic, self.cb, 1)
 
         self.get_logger().info(
             f"Transforming {self.in_topic} -> {self.target_frame}, publishing {self.out_topic}"
