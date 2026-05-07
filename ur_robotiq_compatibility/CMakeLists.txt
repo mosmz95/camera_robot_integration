@@ -20,6 +20,7 @@ install(
     launch
     srdf
     urdf
+    configs
   DESTINATION
     share/${PROJECT_NAME}
 )
