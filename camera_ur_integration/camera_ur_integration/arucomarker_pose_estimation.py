@@ -67,6 +67,61 @@ class ArucoPoseEstimation(Node):
     
       self.camera_matrix = np.array(msg.k, dtype=np.float64).reshape((3, 3))
       self.camera_distortion = np.array(msg.d, dtype=np.float64)
+
+
+
+  def rgbd_callback(self, msg:RGBD):
+
+
+    depth_img = self.bridge.imgmsg_to_cv2(msg.depth, desired_encoding="passthrough")
+    try:
+          bgr = self.bridge.imgmsg_to_cv2(msg.rgb, desired_encoding="bgr8")
+    except Exception as e:
+        self.get_logger().error(f"cv_bridge conversion failed: {e}")
+        return
+
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+
+
+
+    aruco_corners, aruco_ids, rejected = cv2.aruco.detectMarkers(
+      gray,
+      self.aruc_dictionary,
+      parameters=self.aruco_params,
+    )
+
+    if self.camera_matrix is None or self.camera_distortion is None:
+      self.get_logger().warn("No camera info, The AruCo pose can not be computed.")
+      return
+
+    if aruco_ids is not None:
+      
+
+      #returns the rotation and translate vectors of all  detected  arucos
+      rotationvecs, translationvecs, obj_points = cv2.aruco.estimatePoseSingleMarkers(
+        aruco_corners,
+        self.actual_aruco_marker_size,
+        self.camera_matrix,
+        self.camera_distortion
+      )
+
+
+
+      fx = self.camera_matrix[0, 0]
+      fy = self.camera_matrix[1, 1]
+      cx = self.camera_matrix[0, 2]
+      cy = self.camera_matrix[1, 2]
+
+      stamp = self.get_clock().now().to_msg()
+
+
+
+
+
+
+
+
+
 def main():
     rclpy.init()
     node = ArucoPoseEstimation()
