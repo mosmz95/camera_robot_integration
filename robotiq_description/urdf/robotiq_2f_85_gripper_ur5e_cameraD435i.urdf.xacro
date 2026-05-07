@@ -107,7 +107,9 @@
 
   <xacro:arg name="use_fake_hardware" default="true" />
   <xacro:arg name="com_port" default="/dev/ttyUSB0" />
-
+  <xacro:arg name="hardware_protocol" default="tcp" />
+  <xacro:arg name="socket_host" default="192.168.0.100" />
+  <xacro:arg name="socket_port" default="63352" />
   <!-- Import macros -->
   <xacro:include filename="$(find robotiq_description)/urdf/robotiq_2f_85_macro.urdf.xacro" />
   <xacro:include filename="$(find robotiq_description)/urdf/ur_to_robotiq_adapter.urdf.xacro" />
@@ -124,7 +126,12 @@
 
 
   <!-- gripper itself -->
-  <xacro:robotiq_gripper name="RobotiqGripperHardwareInterface" prefix="" parent="ur_to_robotiq_link" use_fake_hardware="$(arg use_fake_hardware)" com_port="$(arg com_port)">
+  <xacro:robotiq_gripper name="RobotiqGripperHardwareInterface" prefix="" parent="ur_to_robotiq_link"
+                         use_fake_hardware="$(arg use_fake_hardware)"
+                         hardware_protocol="$(arg hardware_protocol)"
+                         com_port="$(arg com_port)"
+                         socket_host="$(arg socket_host)"
+                         socket_port="$(arg socket_port)">
     <origin xyz="0 0 0.011" rpy="0 0 0" />
   </xacro:robotiq_gripper>
 
