@@ -24,3 +24,51 @@ from tf2_ros import TransformBroadcaster
 
 import tf_transformations
 from geometry_msgs.msg import TransformStamped
+
+
+class ArucoPoseEstimation(Node):
+    
+  def __init__(self):
+    super().__init__("aruco_pose_estimation")
+
+
+    self.declare_parameter("actual_aruco_marker_size", 0.027) #0.0463
+    
+
+    self.actual_aruco_marker_size = self.get_parameter("actual_aruco_marker_size").value
+    self.camera_matrix = None
+    self.camera_distortion = None
+
+
+    self.bridge = CvBridge()
+    self.rgbd_msg = None
+    self.depth_img = None
+    
+    self.tf_broadcaster = TransformBroadcaster(self)
+    self.annotated_frame_pub = self.create_publisher(Image,"aruco/posetrack/frame",1)
+    self.create_subscription(RGBD, "/camera/camera/rgbd", self.rgbd_callback,1 )
+    self.create_subscription(CameraInfo, '/camera/camera/aligned_depth_to_color/camera_info',self.camera_info_callback,1)
+    self.aruco_center_pose = self.create_publisher(PointStamped, "/aruco/point_color_optical", 1)
+
+    self.aruc_dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_6X6_50) #DICT_4X4_50
+    if hasattr(cv2.aruco, "DetectorParameters_create"):
+        self.aruco_params = cv2.aruco.DetectorParameters_create()
+    else:
+        self.aruco_params = cv2.aruco.DetectorParameters()
+
+
+
+
+    self.get_logger().info("aruco pose estimation node has been started")
+
+
+def main():
+    rclpy.init()
+    node = ArucoPoseEstimation()
+    rclpy.spin(node)
+    node.destroy_node()
+    rclpy.shutdown()
+
+
+if __name__ == "__main__":
+    main()
