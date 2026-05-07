@@ -61,7 +61,12 @@ class ArucoPoseEstimation(Node):
 
     self.get_logger().info("aruco pose estimation node has been started")
 
+  def camera_info_callback(self,msg:CameraInfo):
 
+    if self.camera_matrix is  None or self.camera_distortion is None:
+    
+      self.camera_matrix = np.array(msg.k, dtype=np.float64).reshape((3, 3))
+      self.camera_distortion = np.array(msg.d, dtype=np.float64)
 def main():
     rclpy.init()
     node = ArucoPoseEstimation()
