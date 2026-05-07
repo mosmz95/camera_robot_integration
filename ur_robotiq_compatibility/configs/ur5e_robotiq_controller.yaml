@@ -56,9 +56,9 @@ controller_manager:
     # true.
     enforce_command_limits: false
     ### adding the robotiq gripper controllers
-  robotiq_gripper_controller:
+    robotiq_gripper_controller:
       type: parallel_gripper_action_controller/GripperActionController
-  robotiq_activation_controller:
+    robotiq_activation_controller:
       type: robotiq_controllers/RobotiqActivationController
 
 
