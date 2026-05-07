@@ -275,7 +275,51 @@ class ArucoPoseEstimation(Node):
     self.annotated_frame_pub.publish(annotated_msg)
 
 
+  def get_valid_depth_in_meter(self, depth_img, u, v, patch_size=5):
+    """
+    Returns median valid depth around pixel (u, v) in meters.
+    Supports uint16 depth in millimeters and float depth in meters.
+    Returns None if no valid depth is available.
+    """
 
+    h, w = depth_img.shape[:2]
+
+    if u < 0 or u >= w or v < 0 or v >= h:
+        return None
+
+    half = patch_size // 2
+
+    u_min = max(0, u - half)
+    u_max = min(w, u + half + 1)
+    v_min = max(0, v - half)
+    v_max = min(h, v + half + 1)
+
+    patch = depth_img[v_min:v_max, u_min:u_max]
+
+    if patch.size == 0:
+        return None
+
+    patch = patch.astype(np.float32)
+
+    # Remove invalid depth values: 0, NaN, Inf
+    valid = patch[np.isfinite(patch)]
+    valid = valid[valid > 0.0]
+
+    if valid.size == 0:
+        return None
+
+    depth_value = float(np.median(valid))
+
+    # ROS RealSense depth is often uint16 in millimeters.
+    # If uint16, convert mm to meters.
+    if depth_img.dtype == np.uint16:
+        depth_m = depth_value * 0.001
+    else:
+        # If depth image is float32, it is often already in meters.
+        depth_m = depth_value
+
+    return depth_m
+    
 
 
 
