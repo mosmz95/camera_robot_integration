@@ -207,6 +207,35 @@ class ArucoPoseEstimation(Node):
                 f"z={final_tvec[2]:.4f}"
             )
 
+       # Keep ArUco rotation.
+        R, _ = cv2.Rodrigues(rvec)
+
+        T_camera_marker = np.eye(4)
+        T_camera_marker[:3, :3] = R
+        T_camera_marker[:3, 3] = final_tvec
+
+        qx, qy, qz, qw = tf_transformations.quaternion_from_matrix(
+            T_camera_marker
+        )
+
+        tf_msg = TransformStamped()
+
+        tf_msg.header.stamp = stamp
+        tf_msg.header.frame_id = "camera_color_optical_frame"
+        tf_msg.child_frame_id = f"aruco_marker_{int(marker_id)}"
+
+        tf_msg.transform.translation.x = float(final_tvec[0])
+        tf_msg.transform.translation.y = float(final_tvec[1])
+        tf_msg.transform.translation.z = float(final_tvec[2])
+
+        tf_msg.transform.rotation.x = float(qx)
+        tf_msg.transform.rotation.y = float(qy)
+        tf_msg.transform.rotation.z = float(qz)
+        tf_msg.transform.rotation.w = float(qw)
+
+        self.tf_broadcaster.sendTransform(tf_msg)
+
+
 
 
 
