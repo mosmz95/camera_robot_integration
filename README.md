@@ -15,4 +15,11 @@ ros2 launch ur5e_motion_planning camera_ur5e_moveit.launch.py ur_type:=ur5e
 
 
 ros2 launch robotiq_description robotiq_control.launch.py hardware_protocol:=tcp socket_host:=192.168.0.100 socket_port:=63352
+
+
+
 ros2 action send_goal /robotiq_gripper_controller/gripper_cmd control_msgs/action/ParallelGripperCommand "{command: {name: ['robotiq_85_left_knuckle_joint'], position: [0.7929], velocity: [0.1], effort: [50.0]}}"
+
+
+
+ros2 launch ur_robot_driver ur_control.launch.py   ur_type:=ur5e   robot_ip:=192.168.0.100     kinematics_params_file:="${HOME}/my_robot_calibration.yaml" launch_rviz:=false   description_launchfile:=$(ros2 pkg prefix robotiq_description)/share/robotiq_description/launch/view_ur5e_gripper_camera.launch.py controllers_file:=$(ros2 pkg prefix ur_robotiq_compatibility)/share/ur_robotiq_compatibility/configs/ur5e_robotiq_controller.yaml
