@@ -235,6 +235,48 @@ class ArucoPoseEstimation(Node):
 
         self.tf_broadcaster.sendTransform(tf_msg)
 
+        cv2.aruco.drawDetectedMarkers(
+              bgr,
+              [aruco_corners[i]],
+              np.array([[marker_id]], dtype=np.int32)
+          )
+
+        # Draw pose axes
+        cv2.drawFrameAxes(
+            bgr,
+            self.camera_matrix,
+            self.camera_distortion,
+            rvec,
+            final_tvec.reshape(3, 1),
+            0.03
+        )
+
+        source_text = "DEPTH" if use_depth else "ARUCO"
+
+        text_x = u + 10
+        text_y = v - 10
+
+        cv2.circle(bgr, (u, v), 4, (0, 0, 255), -1)
+
+        cv2.putText(
+            bgr,
+            f"ID:{int(marker_id)} {source_text}",
+            (text_x, text_y - 45),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.5,
+            (0, 255, 255),
+            2,
+            cv2.LINE_AA
+        )
+
+    annotated_msg = self.bridge.cv2_to_imgmsg(bgr, encoding="bgr8")
+    annotated_msg.header = msg.rgb.header
+
+    self.annotated_frame_pub.publish(annotated_msg)
+
+
+
+
 
 
 
