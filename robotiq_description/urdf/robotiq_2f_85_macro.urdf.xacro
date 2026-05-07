@@ -12,7 +12,15 @@
         use_fake_hardware:=false
         mock_sensor_commands:=false
         include_ros2_control:=true
+        hardware_protocol:=tcp
         com_port:=/dev/ttyUSB0
+        socket_host:=127.0.0.1
+        socket_port:=63352
+        connect_timeout_ms:=2000
+        auto_calibrate:=false
+        verbose:=false
+        min_device_position:=0
+        max_device_position:=255
         gripper_speed_multiplier:=1.0
         gripper_force_multiplier:=0.5
         gripper_max_speed:=0.150
