@@ -10,7 +10,15 @@
         isaac_joint_states:=/isaac_joint_states
         use_fake_hardware:=false
         mock_sensor_commands:=false
+        hardware_protocol:=tcp
         com_port:=/dev/ttyUSB0
+        socket_host:=127.0.0.1
+        socket_port:=63352
+        connect_timeout_ms:=2000
+        auto_calibrate:=false
+        verbose:=false
+        min_device_position:=0
+        max_device_position:=255
         gripper_speed_multiplier:=1.0
         gripper_force_multiplier:=0.5
         gripper_max_speed:=0.150
@@ -39,9 +47,21 @@
                     <param name="state_following_offset">0.0</param>
                 </xacro:if>
                 <xacro:unless value="${use_fake_hardware or sim_gazebo or sim_isaac}">
-                    <plugin>robotiq_driver/RobotiqGripperHardwareInterface</plugin>
+                    <xacro:if value="${hardware_protocol == 'tcp'}">
+                        <plugin>robotiq_driver/RobotiqGripperTcpHardwareInterface</plugin>
+                        <param name="socket_host">${socket_host}</param>
+                        <param name="socket_port">${socket_port}</param>
+                        <param name="connect_timeout_ms">${connect_timeout_ms}</param>
+                        <param name="auto_calibrate">${auto_calibrate}</param>
+                        <param name="verbose">${verbose}</param>
+                        <param name="min_device_position">${min_device_position}</param>
+                        <param name="max_device_position">${max_device_position}</param>
+                    </xacro:if>
+                    <xacro:unless value="${hardware_protocol == 'tcp'}">
+                        <plugin>robotiq_driver/RobotiqGripperHardwareInterface</plugin>
+                        <param name="COM_port">${com_port}</param>
+                    </xacro:unless>
                     <param name="gripper_closed_position">${gripper_closed_position}</param>
-                    <param name="COM_port">${com_port}</param>
                     <param name="gripper_speed_multiplier">${gripper_speed_multiplier}</param>
                     <param name="gripper_force_multiplier">${gripper_force_multiplier}</param>
                     <param name="gripper_max_speed">${gripper_max_speed}</param>
