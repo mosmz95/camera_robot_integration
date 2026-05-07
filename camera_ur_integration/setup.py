@@ -32,6 +32,7 @@ setup(
             "pixel_coordinate_to_metric_coordinate = camera_ur_integration.pixel_coordinate_to_metric_coordinate:main",
             "optical_frame_pose_obj_to_robot_origin_frame_pose = camera_ur_integration.optical_frame_pose_obj_to_robot_origin_frame_pose:main",
             "calibration_tf_publisher = camera_ur_integration.calibration_tf_publisher:main",
+            "arucomarker_pose_estimation = camera_ur_integration.arucomarker_pose_estimation:main",
         ],
     },
 )
