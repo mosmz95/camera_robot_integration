@@ -184,6 +184,19 @@ def generate_launch_description():
             "trajectory_port:=",
             trajectory_port,
             " ",
+            "use_fake_hardware:=false",
+            " ",
+            "hardware_protocol:=",
+            LaunchConfiguration("hardware_protocol"),
+            " ",
+            "com_port:=",
+            LaunchConfiguration("com_port"),
+            " ",
+            "socket_host:=",
+            LaunchConfiguration("socket_host"),
+            " ",
+            "socket_port:=",
+            LaunchConfiguration("socket_port"),
         ]
     )
     robot_description = {
@@ -440,6 +453,35 @@ def generate_launch_description():
             "trajectory_port",
             default_value="50003",
             description="Port that will be opened for trajectory control.",
+        )
+    )
+
+    declared_arguments.append(
+        DeclareLaunchArgument(
+            name="hardware_protocol",
+            default_value="tcp",
+            description="Hardware backend to use for real hardware: tcp or serial",
+        )
+    )
+    declared_arguments.append(
+        DeclareLaunchArgument(
+            name="com_port",
+            default_value="/dev/ttyUSB0",
+            description="Serial port for the legacy serial Robotiq backend",
+        )
+    )
+    declared_arguments.append(
+        DeclareLaunchArgument(
+            name="socket_host",
+            default_value="192.168.0.100",
+            description="TCP host for communicating with the Robotiq gripper",
+        )
+    )
+    declared_arguments.append(
+        DeclareLaunchArgument(
+            name="socket_port",
+            default_value="63352",
+            description="TCP port for communicating with the Robotiq gripper",
         )
     )
 
