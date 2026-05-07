@@ -116,7 +116,96 @@ class ArucoPoseEstimation(Node):
 
 
 
+      for i, marker_id in enumerate(aruco_ids.flatten()):
 
+        rvec = rotationvecs[i][0]
+        aruco_tvec = translationvecs[i][0].copy()
+
+        marker_corners = aruco_corners[i].reshape((4, 2))
+        center_px = marker_corners.mean(axis=0)
+
+        u = int(round(center_px[0]))
+        v = int(round(center_px[1]))
+
+        # find the z value for the center from depth of camera
+        depth_m = self.get_valid_depth_in_meter(
+            depth_img,
+            u,
+            v,
+            patch_size=5
+        )
+
+        # z from 2d pixel coordinate 
+        aruco_z = float(aruco_tvec[2])
+
+        use_depth = False
+        final_tvec = aruco_tvec.copy()
+
+        if depth_m is not None:
+            diff_mm = (aruco_z - depth_m) * 1000.0
+
+            
+
+            # Optional sanity check.
+            # Reject depth if it is very different from ArUco estimate.
+            # You can tune this threshold.
+            max_allowed_diff_m = 0.01  # 10 mm
+
+            if abs(aruco_z - depth_m) < max_allowed_diff_m:
+                use_depth = True
+            else:
+                self.get_logger().warn(
+                    f"Marker {int(marker_id)} depth rejected. "
+                    f"Difference too large: {diff_mm:.2f} mm"
+                )
+                self.get_logger().info(
+                f"Marker {int(marker_id)} depth rejected. "
+                f"Depth center Z: {depth_m:.4f} m | "
+                f"ArUco center Z from camera intrinsic paramter : {aruco_z:.4f} m | "
+                f"Difference is too large: {diff_mm:.2f} mm"
+            )
+
+        else:
+            self.get_logger().warn(
+                f"Marker {int(marker_id)} has no valid depth. "
+                f"Using ArUco translation estimate."
+            )
+
+        # use depth and calculate the x,y [m] based on the depth and intrinisic paramter 
+        if use_depth:
+          z = depth_m
+
+          # Recompute x, y from the marker center pixel and depth.
+          x = (u - cx) * z / fx
+          y = (v - cy) * z / fy
+
+          depth_tvec = np.array([x, y, z], dtype=np.float64)
+
+          diff_tvec_m = aruco_tvec - depth_tvec
+          diff_tvec_mm = diff_tvec_m * 1000.0
+          self.get_logger().info(
+            f"Marker {int(marker_id)} translation comparison:\n"
+            f"  ArUco tvec  [m]: "
+            f"x={aruco_tvec[0]:.4f}, "
+            f"y={aruco_tvec[1]:.4f}, "
+            f"z={aruco_tvec[2]:.4f}\n"
+            f"  Depth tvec  [m]: "
+            f"x={depth_tvec[0]:.4f}, "
+            f"y={depth_tvec[1]:.4f}, "
+            f"z={depth_tvec[2]:.4f}\n"
+            f"  Difference [mm], ArUco - Depth: "
+            f"dx={diff_tvec_mm[0]:.2f}, "
+            f"dy={diff_tvec_mm[1]:.2f}, "
+            f"dz={diff_tvec_mm[2]:.2f}"
+              )
+          final_tvec = depth_tvec
+        else:
+            self.get_logger().info(
+                f"Marker {int(marker_id)} using ARUCO translation: "
+                f"x={final_tvec[0]:.4f}, "
+                f"y={final_tvec[1]:.4f}, "
+                f"z={final_tvec[2]:.4f}"
+            )
 
 
 
