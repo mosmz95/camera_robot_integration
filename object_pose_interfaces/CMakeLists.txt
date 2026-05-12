@@ -8,13 +8,15 @@ endif()
 # find dependencies
 find_package(ament_cmake REQUIRED)
 find_package(rosidl_default_generators REQUIRED)  
-
+find_package(geometry_msgs REQUIRED)
 set(action_files
-  "action/AddressBook.action"
+  "action/ResolveObjectPose.action"
+  
 )
 
 rosidl_generate_interfaces(${PROJECT_NAME}
   ${action_files}
+  DEPENDENCIES  builtin_interfaces geometry_msgs 
 )
 ament_export_dependencies(rosidl_default_runtime)
 
