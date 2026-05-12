@@ -1,0 +1,21 @@
+# predefined position of objects with respect to the coordiante located at aurco marker center
+objects:
+  object_1:
+    name: "heating_tool"
+    marker_id: 1
+    marker_to_object:
+      xyz: [-0.022, 0.065, 0.08] # the position of the object with respect to the marker coordinate
+      rpy: [0.0, 0.0, 0.0]
+    object_to_grasp:
+      xyz: [0.0, 0.0, 0.01] # the position of the grasping point with respect to the object coordinate
+      rpy: [0.0, 0.0, 0.0]
+
+  # object_2:
+  #   name: "pcb_holder"
+  #   marker_id: 20
+  #   marker_to_object:
+  #     xyz: [0.0, 0.0, 0.03]
+  #     rpy: [0.0, 0.0, 0.0]
+  #   marker_to_grasp:
+  #     xyz: [0.0, 0.0, 0.10]
+  #     rpy: [3.14159, 0.0, 1.5708]
