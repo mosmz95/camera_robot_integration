@@ -6,22 +6,17 @@
         "limitSymbolsToIncludedHeaders": false
       },
       "includePath": [
-        "/home/mostafa/workspaces/projects/desoldering_ws/install/custom_interfaces/include/**",
-        "/home/mostafa/workspaces/common/calibration_ws/install/moveit_calibration_gui/include/**",
-        "/home/mostafa/workspaces/common/calibration_ws/install/moveit_calibration_plugins/include/**",
-        "/home/mostafa/workspaces/common/realsense_ros2_driver_ws/install/realsense2_camera/include/**",
-        "/home/mostafa/workspaces/common/realsense_ros2_driver_ws/install/realsense2_camera_msgs/include/**",
-        "/home/mostafa/workspaces/projects/ur_franka_gz_ws/install/gripper_srv/include/**",
         "/opt/ros/jazzy/include/**",
         "/home/mostafa/workspaces/common/robotiq_gripper_ws/src/robotiq_driver/include/**",
+        "/home/mostafa/workspaces/common/robotiq_gripper_ws/src/ur5e_motion_planning/include/**",
+        "/home/mostafa/workspaces/common/robotiq_gripper_ws/src/ur_robotiq_compatibility/include/**",
         "/usr/include/**"
       ],
       "name": "ros2",
-      "intelliSenseMode": "linux-gcc-x64",
+      "intelliSenseMode": "gcc-x64",
       "compilerPath": "/usr/bin/g++",
       "cStandard": "gnu11",
-      "cppStandard": "c++17",
-      "compileCommands": "${workspaceFolder}/build/compile_commands.json"
+      "cppStandard": "c++17"
     }
   ],
   "version": 4

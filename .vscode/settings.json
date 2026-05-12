@@ -1,27 +1,16 @@
 {
-  "ROS2.distro": "jazzy",
   "python.autoComplete.extraPaths": [
-    "/home/mostafa/workspaces/projects/desoldering_ws/install/voice_command/lib/python3.12/site-packages",
-    "/home/mostafa/workspaces/projects/desoldering_ws/install/safety_check/lib/python3.12/site-packages",
-    "/home/mostafa/workspaces/projects/desoldering_ws/install/llm_communicator/lib/python3.12/site-packages",
-    "/home/mostafa/workspaces/projects/desoldering_ws/install/custom_interfaces/lib/python3.12/site-packages",
-    "/home/mostafa/workspaces/projects/desoldering_ws/install/UrRtde/lib/python3.12/site-packages",
-    "/home/mostafa/workspaces/common/realsense_ros2_driver_ws/install/realsense2_ros_mqtt_bridge/lib/python3.12/site-packages",
     "/home/mostafa/workspaces/common/realsense_ros2_driver_ws/install/realsense2_camera_msgs/lib/python3.12/site-packages",
-    "/home/mostafa/workspaces/projects/ur_franka_gz_ws/install/robotiq_hande_ros2_driver/lib/python3.12/site-packages",
-    "/home/mostafa/workspaces/projects/ur_franka_gz_ws/install/gripper_srv/lib/python3.12/site-packages",
     "/opt/ros/jazzy/lib/python3.12/site-packages"
   ],
   "python.analysis.extraPaths": [
-    "/home/mostafa/workspaces/projects/desoldering_ws/install/voice_command/lib/python3.12/site-packages",
-    "/home/mostafa/workspaces/projects/desoldering_ws/install/safety_check/lib/python3.12/site-packages",
-    "/home/mostafa/workspaces/projects/desoldering_ws/install/llm_communicator/lib/python3.12/site-packages",
-    "/home/mostafa/workspaces/projects/desoldering_ws/install/custom_interfaces/lib/python3.12/site-packages",
-    "/home/mostafa/workspaces/projects/desoldering_ws/install/UrRtde/lib/python3.12/site-packages",
-    "/home/mostafa/workspaces/common/realsense_ros2_driver_ws/install/realsense2_ros_mqtt_bridge/lib/python3.12/site-packages",
-    "/home/mostafa/workspaces/common/realsense_ros2_driver_ws/install/realsense2_camera_msgs/lib/python3.12/site-packages",
-    "/home/mostafa/workspaces/projects/ur_franka_gz_ws/install/robotiq_hande_ros2_driver/lib/python3.12/site-packages",
-    "/home/mostafa/workspaces/projects/ur_franka_gz_ws/install/gripper_srv/lib/python3.12/site-packages",
     "/opt/ros/jazzy/lib/python3.12/site-packages"
-  ]
+  ],
+  "workbench.colorCustomizations": {
+  "tab.activeBorder": "#e5dcdc",
+  "tab.activeBackground": "#105246",
+  "editorBracketHighlight.foreground1": "#FFD700",
+  "editorBracketHighlight.foreground2": "#DA70D6",
+  "editorBracketHighlight.foreground3": "#179fff",
+}
 }
