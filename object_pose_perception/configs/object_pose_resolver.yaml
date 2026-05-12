@@ -1,0 +1,34 @@
+object_pose_resolver:
+  ros__parameters:
+    marker_frame_prefix: "marker_"
+
+    default_target_frame: "world"
+    default_timeout_sec: 2.0
+    default_required_samples: 10
+    default_max_position_std_m: 0.004
+    default_max_orientation_std_rad: 0.05
+
+    # Object-specific fixed transforms.
+    # These are transforms from marker frame to object/grasp frames.
+    objects:
+      object_1:
+        marker_frame: "marker_1"
+
+        marker_to_object:
+          translation: [-0.022, 0.065, 0.08] # the position of the object with respect to the marker coordinate
+          rotation_rpy: [0.0, 0.0, 0.0]
+
+        marker_to_grasp:
+          translation: # the position of the grasping point with respect to the object coordinate
+          rotation_rpy: [0, 0.0, 0.0]
+
+      object_2:
+        marker_frame: "marker_20"
+
+        marker_to_object:
+          translation: [0.0, 0.0, 0.030]
+          rotation_rpy: [0.0, 0.0, 0.0]
+
+        marker_to_grasp:
+          translation: [0.0, 0.0, 0.090]
+          rotation_rpy: [3.14159265359, 0.0, 1.57079632679]
