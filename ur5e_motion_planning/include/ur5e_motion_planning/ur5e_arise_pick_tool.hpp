@@ -50,6 +50,12 @@ public:
     int32_t marker_id,
     const std::string & marker_frame,
     const std::string & target_frame);
+  
+  bool approachObject(
+    const std::string & object_name,
+    int32_t marker_id,
+    const std::string & marker_frame,
+    const std::string & target_frame);
 
   bool openGripper();
   bool closeGripper();
