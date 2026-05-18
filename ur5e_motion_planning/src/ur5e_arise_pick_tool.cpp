@@ -1,0 +1,534 @@
+#include "ur5e_motion_planning/ur5e_arise_pick_tool.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <future>
+#include <sstream>
+
+namespace ur5e_motion_planning
+{
+
+Ur5eArisePickTool::Ur5eArisePickTool(
+  std::shared_ptr<moveit_interface_cpp::MoveRobotClass> robot)
+: Node("ur5e_arise_pick_tool"),
+  robot_(std::move(robot))
+{
+  resolve_pose_client_ =
+    rclcpp_action::create_client<ResolveObjectPose>(
+      this,
+      resolve_pose_action_name_);
+
+  gripper_client_ =
+    rclcpp_action::create_client<ParallelGripperCommand>(
+      this,
+      gripper_action_name_);
+
+  custom_joint_limits_ = {
+    {"shoulder_pan_joint",   0.28 * M_PI,  0.6 * M_PI},
+    {"shoulder_lift_joint", -2.0 * M_PI,   2.0 * M_PI},
+    {"elbow_joint",         -2.0 * M_PI,   2.0 * M_PI},
+    {"wrist_1_joint",        1.0 * M_PI,   1.72 * M_PI},
+    {"wrist_2_joint",       -0.76 * M_PI, -0.22 * M_PI},
+    {"wrist_3_joint",       -2.0 * M_PI,   2.0 * M_PI},
+  };
+
+  RCLCPP_INFO(this->get_logger(), "UR5e ARISE pick tool node initialized.");
+}
+
+bool Ur5eArisePickTool::pickObject(
+  const std::string & object_name,
+  int32_t marker_id,
+  const std::string & marker_frame,
+  const std::string & target_frame)
+{
+  /*
+   * Important:
+   * This class assumes the robot has already been moved to a scan/observation
+   * configuration where the marker is visible.
+   *
+   * The scan motion should be done by the higher-level task executive before
+   * calling pickObject(), or you can add a moveToScanPose(...) step here later.
+   */
+
+  const auto resolved_grasp_pose =
+    resolveObjectPose(object_name, marker_id, marker_frame, target_frame);
+
+  if (!resolved_grasp_pose.has_value()) {
+    RCLCPP_ERROR(
+      this->get_logger(),
+      "Failed to resolve pose for object '%s'.",
+      object_name.c_str());
+    return false;
+  }
+
+  geometry_msgs::msg::Pose target_pose =
+    makeToolTargetPoseFromGraspPose(resolved_grasp_pose.value());
+
+  RCLCPP_INFO(
+    this->get_logger(),
+    "Resolved grasp pose. Target tool pose: pos=[%.4f %.4f %.4f], quat=[%.6f %.6f %.6f %.6f]",
+    target_pose.position.x,
+    target_pose.position.y,
+    target_pose.position.z,
+    target_pose.orientation.x,
+    target_pose.orientation.y,
+    target_pose.orientation.z,
+    target_pose.orientation.w);
+  
+
+
+    //here we consider the length of the gripper+bracket thickness - the thickness of plate below the robot 18.5 - 2.5=16
+  RCLCPP_INFO(this->get_logger(),
+    "Resolved target pose z=%.4f is for the length of gripper",
+    target_pose.position.z);
+  target_pose.position.z +=0.14;
+  
+  std::vector<double> ik_joints;
+  if (!solveIkToJointTarget(target_pose, target_ee_link_, ik_joints)) {
+    RCLCPP_ERROR(this->get_logger(), "IK failed for object '%s'.", object_name.c_str());
+    return false;
+  }
+
+  auto state = robot_->move_group.getCurrentState(1.0);
+  if (!state) {
+    RCLCPP_ERROR(this->get_logger(), "Failed to get current RobotState from MoveGroup.");
+    return false;
+  }
+
+  const moveit::core::JointModelGroup * jmg =
+    state->getJointModelGroup(robot_->PLANNING_GROUP);
+
+  if (!jmg) {
+    RCLCPP_ERROR(
+      this->get_logger(),
+      "JointModelGroup '%s' not found.",
+      robot_->PLANNING_GROUP.c_str());
+    return false;
+  }
+
+  if (!checkCustomJointLimits(jmg, ik_joints)) {
+    RCLCPP_ERROR(this->get_logger(), "IK solution violates custom joint limits.");
+    return false;
+  }
+
+  if (!openGripper()) {
+    RCLCPP_WARN(this->get_logger(), "Failed to open gripper before approach.");
+    return false;
+  }
+
+  if (!planAndExecuteJointTarget(jmg, ik_joints)) {
+    RCLCPP_ERROR(this->get_logger(), "Planning/execution failed.");
+    return false;
+  }
+
+  if (!closeGripper()) {
+    RCLCPP_ERROR(this->get_logger(), "Failed to close gripper.");
+    return false;
+  }
+
+  RCLCPP_INFO(this->get_logger(), "Pick motion for object '%s' finished.", object_name.c_str());
+  return true;
+}
+
+std::optional<geometry_msgs::msg::PoseStamped>
+Ur5eArisePickTool::resolveObjectPose(
+  const std::string & object_name,
+  int32_t marker_id,
+  const std::string & marker_frame,
+  const std::string & target_frame)
+{
+  if (!resolve_pose_client_->wait_for_action_server(std::chrono::seconds(3))) {
+    RCLCPP_ERROR(
+      this->get_logger(),
+      "Resolve object pose action server '%s' is not available.",
+      resolve_pose_action_name_.c_str());
+    return std::nullopt;
+  }
+
+  ResolveObjectPose::Goal goal;
+  goal.object_name = object_name;
+  goal.marker_id = marker_id;
+  goal.marker_frame = marker_frame;
+  goal.target_frame = target_frame;
+  goal.publish_debug_tf = true;
+  goal.timeout.sec = static_cast<int32_t>(default_resolver_timeout_sec_);
+  goal.timeout.nanosec =
+    static_cast<uint32_t>(
+      (default_resolver_timeout_sec_ - std::floor(default_resolver_timeout_sec_)) * 1e9);
+  goal.required_samples = default_required_samples_;
+  goal.max_position_std_m = default_max_position_std_m_;
+  goal.max_orientation_std_rad = default_max_orientation_std_rad_;
+
+  auto send_goal_options =
+    rclcpp_action::Client<ResolveObjectPose>::SendGoalOptions();
+
+  send_goal_options.feedback_callback =
+    [this](
+      ResolveObjectPoseGoalHandle::SharedPtr,
+      const std::shared_ptr<const ResolveObjectPose::Feedback> feedback)
+    {
+      RCLCPP_INFO(
+        this->get_logger(),
+        "Resolver feedback: state='%s', samples=%d, visible=%s, pos_std=%.6f, ori_std=%.6f",
+        feedback->state.c_str(),
+        feedback->samples_collected,
+        feedback->marker_visible ? "true" : "false",
+        feedback->position_std_m,
+        feedback->orientation_std_rad);
+    };
+
+  auto goal_handle_future =
+    resolve_pose_client_->async_send_goal(goal, send_goal_options);
+
+  if (goal_handle_future.wait_for(std::chrono::seconds(5)) != std::future_status::ready) {
+    RCLCPP_ERROR(this->get_logger(), "Timeout while sending resolve-object-pose goal.");
+    return std::nullopt;
+  }
+
+
+  auto goal_handle = goal_handle_future.get();
+  if (!goal_handle) {
+    RCLCPP_ERROR(this->get_logger(), "Resolve-object-pose goal was rejected.");
+    return std::nullopt;
+  }
+
+  auto result_future = resolve_pose_client_->async_get_result(goal_handle);
+
+  if (result_future.wait_for(std::chrono::seconds(10)) != std::future_status::ready) {
+    RCLCPP_ERROR(this->get_logger(), "Timeout while waiting for resolve-object-pose result.");
+    return std::nullopt;
+  }
+  const auto wrapped_result = result_future.get();
+
+  if (wrapped_result.code != rclcpp_action::ResultCode::SUCCEEDED) {
+    RCLCPP_ERROR(this->get_logger(), "Resolve-object-pose action did not succeed.");
+    return std::nullopt;
+  }
+
+  const auto result = wrapped_result.result;
+
+  if (!result->success) {
+    RCLCPP_ERROR(
+      this->get_logger(),
+      "Resolve-object-pose failed: %s",
+      result->message.c_str());
+    return std::nullopt;
+  }
+
+  RCLCPP_INFO(
+    this->get_logger(),
+    "Resolve-object-pose succeeded: %s",
+    result->message.c_str());
+
+  return result->grasp_pose;
+}
+
+geometry_msgs::msg::Pose
+Ur5eArisePickTool::makeToolTargetPoseFromGraspPose(
+  const geometry_msgs::msg::PoseStamped & grasp_pose) const
+{
+  /*
+   * This follows the same logic as your previous code:
+   *
+   * q_world_tool0 = q_world_grasp * q_grasp_tool
+   *
+   * Here, I assume the returned grasp_pose orientation is equivalent to the
+   * marker/object grasp orientation, and the desired tool0 orientation is a
+   * 180-degree rotation around the local x-axis of the grasp frame.
+   *
+   * You must adjust q_grasp_tool if your gripper frame convention differs.
+   */
+
+  tf2::Quaternion q_grasp_tool;
+  tf2::Vector3 axis(1.0, 0.0, 0.0);
+  q_grasp_tool.setRotation(axis, M_PI);
+  q_grasp_tool.normalize();
+
+  tf2::Quaternion q_world_grasp;
+  tf2::fromMsg(grasp_pose.pose.orientation, q_world_grasp);
+  q_world_grasp.normalize();
+
+  tf2::Quaternion q_world_tool0 = q_world_grasp * q_grasp_tool;
+  q_world_tool0.normalize();
+
+  geometry_msgs::msg::Pose target_pose;
+  target_pose.orientation = tf2::toMsg(q_world_tool0);
+
+  /*
+   * For a real pick, you usually do NOT want exactly the grasp pose position
+   * as tool0 unless marker_to_grasp was calibrated to tool0.
+   *
+   * Here I assume the resolver's grasp_pose is already the desired tool0 pose.
+   * If it is the object grasp frame, add an extra grasp_to_tool0 offset.
+   */
+  target_pose.position = grasp_pose.pose.position;
+
+  return target_pose;
+}
+
+bool Ur5eArisePickTool::solveIkToJointTarget(
+  const geometry_msgs::msg::Pose & target_pose,
+  const std::string & target_ee_link,
+  std::vector<double> & ik_joints)
+{
+  auto state = robot_->move_group.getCurrentState(1.0);
+  if (!state) {
+    RCLCPP_ERROR(this->get_logger(), "Failed to get current RobotState from MoveGroup.");
+    return false;
+  }
+
+  const moveit::core::JointModelGroup * jmg =
+    state->getJointModelGroup(robot_->PLANNING_GROUP);
+
+  if (!jmg) {
+    RCLCPP_ERROR(
+      this->get_logger(),
+      "JointModelGroup '%s' not found.",
+      robot_->PLANNING_GROUP.c_str());
+    return false;
+  }
+
+  bool ik_ok = false;
+
+  const int attempts = 30;
+  const double per_attempt_timeout = 0.02;
+
+  for (int i = 0; i < attempts && !ik_ok; ++i) {
+    ik_ok = state->setFromIK(
+      jmg,
+      target_pose,
+      target_ee_link,
+      per_attempt_timeout);
+
+    if (ik_ok) {
+      state->copyJointGroupPositions(jmg, ik_joints);
+    }
+  }
+
+  if (!ik_ok) {
+    RCLCPP_WARN(this->get_logger(), "IK result: FAILED.");
+    return false;
+  }
+
+  std::ostringstream oss;
+  for (double v : ik_joints) {
+    oss << v << " ";
+  }
+
+  RCLCPP_INFO(this->get_logger(), "IK result: OK");
+  RCLCPP_INFO(this->get_logger(), "IK joints: %s", oss.str().c_str());
+
+  const Eigen::Isometry3d & T = state->getGlobalLinkTransform(target_ee_link);
+
+  RCLCPP_INFO(
+    this->get_logger(),
+    "IK FK(%s) = [%.4f %.4f %.4f]",
+    target_ee_link.c_str(),
+    T.translation().x(),
+    T.translation().y(),
+    T.translation().z());
+
+  return true;
+}
+
+bool Ur5eArisePickTool::checkCustomJointLimits(
+  const moveit::core::JointModelGroup * jmg,
+  const std::vector<double> & joint_values) const
+{
+  const std::vector<std::string> & joint_names = jmg->getVariableNames();
+
+  for (size_t i = 0; i < joint_names.size() && i < joint_values.size(); ++i) {
+    const auto * limit = findCustomLimit(joint_names[i]);
+    if (!limit) {
+      continue;
+    }
+
+    const double value = joint_values[i];
+
+    if (value < limit->min || value > limit->max) {
+      RCLCPP_WARN(
+        this->get_logger(),
+        "Rejecting IK: joint '%s' = %.6f outside [%.6f, %.6f].",
+        joint_names[i].c_str(),
+        value,
+        limit->min,
+        limit->max);
+      return false;
+    }
+  }
+
+  return true;
+}
+
+bool Ur5eArisePickTool::planAndExecuteJointTarget(
+  const moveit::core::JointModelGroup * jmg,
+  const std::vector<double> & ik_joints)
+{
+  (void)jmg;  // currently unused, but may be useful for more complex planning logic later
+  robot_->move_group.clearPoseTargets();
+  robot_->move_group.clearPathConstraints();
+  robot_->move_group.setStartStateToCurrentState();
+
+  const bool within_bounds = robot_->move_group.setJointValueTarget(ik_joints);
+  if (!within_bounds) {
+    RCLCPP_WARN(
+      this->get_logger(),
+      "Joint target reported out-of-bounds according to URDF limits.");
+  }
+
+  robot_->move_group.setPlanningTime(5.0);
+
+  moveit::planning_interface::MoveGroupInterface::Plan plan;
+  const auto error_code = robot_->move_group.plan(plan);
+
+  RCLCPP_INFO(this->get_logger(), "plan() error code: %d", error_code.val);
+
+  const bool planning_success =
+    (error_code == moveit::core::MoveItErrorCode::SUCCESS);
+
+  if (!planning_success) {
+    RCLCPP_ERROR(this->get_logger(), "Joint-space plan to IK goal failed.");
+    return false;
+  }
+
+  if (!trajectoryRespectsCustomLimits(plan.trajectory.joint_trajectory)) {
+    RCLCPP_ERROR(
+      this->get_logger(),
+      "Planned trajectory violates custom joint limits.");
+    return false;
+  }
+
+  const auto execute_code = robot_->move_group.execute(plan);
+
+  if (execute_code != moveit::core::MoveItErrorCode::SUCCESS) {
+    RCLCPP_ERROR(this->get_logger(), "Trajectory execution failed.");
+    return false;
+  }
+
+  robot_->move_group.clearPathConstraints();
+  robot_->move_group.clearPoseTargets();
+
+  return true;
+}
+
+bool Ur5eArisePickTool::trajectoryRespectsCustomLimits(
+  const trajectory_msgs::msg::JointTrajectory & trajectory) const
+{
+  for (const auto & point : trajectory.points) {
+    for (size_t j = 0; j < trajectory.joint_names.size() &&
+                       j < point.positions.size(); ++j)
+    {
+      const auto * limit = findCustomLimit(trajectory.joint_names[j]);
+      if (!limit) {
+        continue;
+      }
+
+      const double value = point.positions[j];
+
+      if (value < limit->min || value > limit->max) {
+        RCLCPP_WARN(
+          this->get_logger(),
+          "Trajectory violates custom limit: joint '%s' = %.6f outside [%.6f, %.6f].",
+          trajectory.joint_names[j].c_str(),
+          value,
+          limit->min,
+          limit->max);
+        return false;
+      }
+    }
+  }
+
+  return true;
+}
+
+bool Ur5eArisePickTool::openGripper()
+{
+  return commandGripper(
+    gripper_open_position_,
+    gripper_velocity_,
+    gripper_effort_);
+}
+
+bool Ur5eArisePickTool::closeGripper()
+{
+  return commandGripper(
+    gripper_closed_position_,
+    gripper_velocity_,
+    gripper_effort_);
+}
+
+bool Ur5eArisePickTool::commandGripper(
+  double position,
+  double velocity,
+  double effort)
+{
+  if (!gripper_client_->wait_for_action_server(std::chrono::seconds(3))) {
+    RCLCPP_ERROR(
+      this->get_logger(),
+      "Gripper action server '%s' is not available.",
+      gripper_action_name_.c_str());
+    return false;
+  }
+
+  ParallelGripperCommand::Goal goal;
+  goal.command.name.push_back(gripper_joint_name_);
+  goal.command.position.push_back(position);
+  goal.command.velocity.push_back(velocity);
+  goal.command.effort.push_back(effort);
+
+  auto send_goal_options =
+    rclcpp_action::Client<ParallelGripperCommand>::SendGoalOptions();
+
+  auto goal_handle_future =
+    gripper_client_->async_send_goal(goal, send_goal_options);
+
+  if (goal_handle_future.wait_for(std::chrono::seconds(5)) != std::future_status::ready) {
+    RCLCPP_ERROR(this->get_logger(), "Timeout while sending gripper goal.");
+    return false;
+  }
+
+  auto goal_handle = goal_handle_future.get();
+
+  if (!goal_handle) {
+    RCLCPP_ERROR(this->get_logger(), "Gripper goal was rejected.");
+    return false;
+  }
+
+  auto result_future = gripper_client_->async_get_result(goal_handle);
+
+  if (result_future.wait_for(std::chrono::seconds(10)) != std::future_status::ready) {
+    RCLCPP_ERROR(this->get_logger(), "Timeout while waiting for gripper result.");
+    return false;
+  }
+
+
+  const auto wrapped_result = result_future.get();
+
+  if (wrapped_result.code != rclcpp_action::ResultCode::SUCCEEDED) {
+    RCLCPP_ERROR(this->get_logger(), "Gripper action did not succeed.");
+    return false;
+  }
+
+  RCLCPP_INFO(
+    this->get_logger(),
+    "Gripper command succeeded. position=%.4f velocity=%.4f effort=%.4f",
+    position,
+    velocity,
+    effort);
+
+  return true;
+}
+
+const Ur5eArisePickTool::JointLimit *
+Ur5eArisePickTool::findCustomLimit(const std::string & joint_name) const
+{
+  for (const auto & limit : custom_joint_limits_) {
+    if (limit.name == joint_name) {
+      return &limit;
+    }
+  }
+
+  return nullptr;
+}
+
+}  // namespace ur5e_motion_planning
