@@ -112,8 +112,8 @@ private:
   std::string target_ee_link_{"tool0"};
 
   int default_required_samples_{10};
-  double default_max_position_std_m_{0.004};
-  double default_max_orientation_std_rad_{0.05};
+  double default_max_position_std_m_{0.010};
+  double default_max_orientation_std_rad_{0.15};
   double default_resolver_timeout_sec_{2.0};
 
   double gripper_open_position_{0.0};
