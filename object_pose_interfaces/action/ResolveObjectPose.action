@@ -1,0 +1,35 @@
+# Request
+string object_name
+
+# Use either marker_frame directly, or marker_id with marker_frame_prefix.
+# If marker_frame is non-empty, it has priority.
+int32 marker_id
+string marker_frame
+
+# Usually "base_link" or "world"
+string target_frame
+
+# Whether to publish resolved object/grasp TF for RViz/debugging
+bool publish_debug_tf
+
+# Sampling and validation
+builtin_interfaces/Duration timeout
+int32 required_samples
+float64 max_position_std_m
+float64 max_orientation_std_rad
+
+---
+# Result
+bool success
+string message
+
+geometry_msgs/PoseStamped object_pose
+geometry_msgs/PoseStamped grasp_pose
+
+---
+# Feedback
+string state
+int32 samples_collected
+bool marker_visible
+float64 position_std_m
+float64 orientation_std_rad
