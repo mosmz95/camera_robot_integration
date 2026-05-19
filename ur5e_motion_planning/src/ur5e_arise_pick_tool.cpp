@@ -23,12 +23,20 @@ Ur5eArisePickTool::Ur5eArisePickTool(
       this,
       gripper_action_name_);
 
+  // custom_joint_limits_ = {
+  //   {"shoulder_pan_joint",   0.28 * M_PI,  0.6 * M_PI},
+  //   {"shoulder_lift_joint", -2.0 * M_PI,   2.0 * M_PI},
+  //   {"elbow_joint",         -2.0 * M_PI,   2.0 * M_PI},
+  //   {"wrist_1_joint",        1.0 * M_PI,   1.72 * M_PI},
+  //   {"wrist_2_joint",       -0.76 * M_PI, -0.22 * M_PI},
+  //   {"wrist_3_joint",       -2.0 * M_PI,   2.0 * M_PI},
+  // };
   custom_joint_limits_ = {
-    {"shoulder_pan_joint",   0.28 * M_PI,  0.6 * M_PI},
-    {"shoulder_lift_joint", -2.0 * M_PI,   2.0 * M_PI},
+    {"shoulder_pan_joint",   -0.155 * M_PI,  0.67 * M_PI},
+    {"shoulder_lift_joint", -0.66 * M_PI,   0.07 * M_PI},
     {"elbow_joint",         -2.0 * M_PI,   2.0 * M_PI},
     {"wrist_1_joint",        1.0 * M_PI,   1.72 * M_PI},
-    {"wrist_2_joint",       -0.76 * M_PI, -0.22 * M_PI},
+    {"wrist_2_joint",       -0.76 * M_PI, 0.77 * M_PI},
     {"wrist_3_joint",       -2.0 * M_PI,   2.0 * M_PI},
   };
 
@@ -129,6 +137,97 @@ bool Ur5eArisePickTool::pickObject(
   RCLCPP_INFO(this->get_logger(), "Pick motion for object '%s' finished.", object_name.c_str());
   return true;
 }
+bool Ur5eArisePickTool::approachObject(
+  const std::string & object_name,
+  int32_t marker_id,
+  const std::string & marker_frame,
+  const std::string & target_frame)
+{
+  /*
+   * Important:
+   * This class assumes the robot has already been moved to a scan/observation
+   * configuration where the marker is visible.
+   *
+   * The scan motion should be done by the higher-level task, it tries to go above the object which is suppose to pick
+   */
+
+  const auto resolved_grasp_pose =
+    resolveObjectPose(object_name, marker_id, marker_frame, target_frame);
+
+  if (!resolved_grasp_pose.has_value()) {
+    RCLCPP_ERROR(
+      this->get_logger(),
+      "Failed to resolve pose for object '%s'.",
+      object_name.c_str());
+    return false;
+  }
+
+  geometry_msgs::msg::Pose target_pose =
+    makeToolTargetPoseFromGraspPose(resolved_grasp_pose.value());
+
+  RCLCPP_INFO(
+    this->get_logger(),
+    "Resolved grasp pose. Target tool pose: pos=[%.4f %.4f %.4f], quat=[%.6f %.6f %.6f %.6f]",
+    target_pose.position.x,
+    target_pose.position.y,
+    target_pose.position.z,
+    target_pose.orientation.x,
+    target_pose.orientation.y,
+    target_pose.orientation.z,
+    target_pose.orientation.w);
+  
+
+
+    //here we consider the length of the gripper+bracket thickness - the thickness of plate below the robot 18.5 - 2.5=16
+  RCLCPP_INFO(this->get_logger(),
+    "Resolved target pose z=%.4f is for the length of gripper",
+    target_pose.position.z);
+  target_pose.position.z +=0.14+0.10; // first we approach to the grasp pose with an offset of 10cm above the grasp pose, then we will move down to the grasp pose in the pickObject() function
+  
+  std::vector<double> ik_joints;
+  if (!solveIkToJointTarget(target_pose, target_ee_link_, ik_joints)) {
+    RCLCPP_ERROR(this->get_logger(), "IK failed for object '%s'.", object_name.c_str());
+    return false;
+  }
+
+  auto state = robot_->move_group.getCurrentState(1.0);
+  if (!state) {
+    RCLCPP_ERROR(this->get_logger(), "Failed to get current RobotState from MoveGroup.");
+    return false;
+  }
+
+  const moveit::core::JointModelGroup * jmg =
+    state->getJointModelGroup(robot_->PLANNING_GROUP);
+
+  if (!jmg) {
+    RCLCPP_ERROR(
+      this->get_logger(),
+      "JointModelGroup '%s' not found.",
+      robot_->PLANNING_GROUP.c_str());
+    return false;
+  }
+
+  if (!checkCustomJointLimits(jmg, ik_joints)) {
+    RCLCPP_ERROR(this->get_logger(), "IK solution violates custom joint limits.");
+    return false;
+  }
+  
+  if (!openGripper()) {
+    RCLCPP_WARN(this->get_logger(), "Failed to open gripper before approach.");
+    return false;
+  }
+
+  if (!planAndExecuteJointTarget(jmg, ik_joints)) {
+    RCLCPP_ERROR(this->get_logger(), "Planning/execution failed.");
+    return false;
+  }
+
+  
+
+  RCLCPP_INFO(this->get_logger(), "Approaching for object '%s' finished.", object_name.c_str());
+  return true;
+}
+
 
 std::optional<geometry_msgs::msg::PoseStamped>
 Ur5eArisePickTool::resolveObjectPose(
