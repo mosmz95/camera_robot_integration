@@ -5,11 +5,14 @@
         "databaseFilename": "${workspaceFolder}/.vscode/browse.vc.db",
         "limitSymbolsToIncludedHeaders": false
       },
+      "compileCommands": "${workspaceFolder}/../compile_commands.json",
       "includePath": [
         "/opt/ros/jazzy/include/**",
         "/home/mostafa/workspaces/common/robotiq_gripper_ws/src/robotiq_driver/include/**",
         "/home/mostafa/workspaces/common/robotiq_gripper_ws/src/ur5e_motion_planning/include/**",
         "/home/mostafa/workspaces/common/robotiq_gripper_ws/src/ur_robotiq_compatibility/include/**",
+        "/home/mostafa/workspaces/common/robotiq_gripper_ws/src/object_pose_interfaces/include/**",
+        "/home/mostafa/workspaces/common/robotiq_gripper_ws/src/object_pose_perception/include/**",
         "/usr/include/**"
       ],
       "name": "ros2",
