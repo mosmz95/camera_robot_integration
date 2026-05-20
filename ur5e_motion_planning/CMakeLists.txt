@@ -28,20 +28,6 @@ set(MOVEIT_INCLUDE_DEPENDS
 )
 include_directories(include)
 
-add_executable(test_camera
-  src/move_robot_camera_test_node.cpp
-  src/moverobot_camera_test.cpp
-  src/moverobotclass.cpp
-)
-
-
-ament_target_dependencies(test_camera
-  rclcpp
-  Boost
-  geometry_msgs
-  ${MOVEIT_INCLUDE_DEPENDS}
-)
-
 
 add_executable(ur5e_aruco_tracker
   src/ur5e_aruco_pose_tracker_node.cpp
