@@ -1,0 +1,6 @@
+object_pose_resolver:
+  ros__parameters:
+    q_offset_from_place_pcb_container: [79.77, -104.45, 125.59, 250.16, -85.88,-83.36] 
+    q_place_pcb_container: [80.0, -91.48, 135.00, 229.33, -86.22,-96.5] 
+    q_offset_from_place_heating_tool: [84.82, -56.33, 74.55, 256.14, -86.48, -87.88] 
+    q_place_heating_tool: [84.82, -53.57, 78.42, 249.51, -86.48, -87.84] 
