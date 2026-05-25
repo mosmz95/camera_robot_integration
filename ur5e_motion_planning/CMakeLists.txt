@@ -71,15 +71,22 @@ ament_target_dependencies(ur5e_arise_pick_tool_node
   trajectory_msgs
 )
 
+add_executable(table_dae_marker_node src/table_dae_marker_node.cpp)
+
+ament_target_dependencies(
+  table_dae_marker_node
+  rclcpp
+  visualization_msgs
+)
 
 install(TARGETS
-  test_camera
   ur5e_aruco_tracker
   ur5e_arise_pick_tool_node
+  table_dae_marker_node
   DESTINATION   lib/${PROJECT_NAME}
 )
 
-install(DIRECTORY launch
+install(DIRECTORY launch configs meshes
   DESTINATION share/${PROJECT_NAME}
 )
 
