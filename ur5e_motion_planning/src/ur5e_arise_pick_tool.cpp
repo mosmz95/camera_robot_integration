@@ -4,7 +4,11 @@
 #include <cmath>
 #include <future>
 #include <sstream>
+#include <moveit_msgs/msg/collision_object.hpp>
+#include <shape_msgs/msg/solid_primitive.hpp>
 
+#include <geometric_shapes/mesh_operations.h>
+#include <geometric_shapes/shape_operations.h>
 namespace ur5e_motion_planning
 {
 
@@ -41,6 +45,34 @@ Ur5eArisePickTool::Ur5eArisePickTool(
   };
 
   RCLCPP_INFO(this->get_logger(), "UR5e ARISE pick tool node initialized.");
+
+  moveit_msgs::msg::CollisionObject table_collision;
+  table_collision.header.frame_id = "world";
+  table_collision.id = "table_collision_box";
+
+  shape_msgs::msg::SolidPrimitive table_box;
+  table_box.type = shape_msgs::msg::SolidPrimitive::BOX;
+  table_box.dimensions.resize(3);
+
+  // length, width, height
+  table_box.dimensions[shape_msgs::msg::SolidPrimitive::BOX_X] = 1.6;
+  table_box.dimensions[shape_msgs::msg::SolidPrimitive::BOX_Y] = 0.8;
+  table_box.dimensions[shape_msgs::msg::SolidPrimitive::BOX_Z] = 0.92;
+
+  geometry_msgs::msg::Pose table_box_pose;
+  table_box_pose.orientation.w = 1.0;
+
+  // If table bottom is on world z=0 and height is 0.75:
+  table_box_pose.position.x = 0.44;
+  table_box_pose.position.y = -0.21;
+  table_box_pose.position.z = -0.46;
+
+  table_collision.primitives.push_back(table_box);
+  table_collision.primitive_poses.push_back(table_box_pose);
+  table_collision.operation = moveit_msgs::msg::CollisionObject::ADD;
+
+  robot_->planning_scene_interface.applyCollisionObject(table_collision);
+
 }
 
 bool Ur5eArisePickTool::pickObject(
