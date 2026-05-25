@@ -31,8 +31,9 @@ class MoveRobotClass{
         const std::shared_ptr<rclcpp::Node> node;
         const std::string PLANNING_GROUP;
         moveit::planning_interface::MoveGroupInterface move_group;
-    private:   
         moveit::planning_interface::PlanningSceneInterface planning_scene_interface;
+
+    private:   
         const moveit::core::JointModelGroup* joint_model_group;
         moveit::core::RobotStatePtr current_state;
         moveit::planning_interface::MoveGroupInterface::Plan my_plan;
