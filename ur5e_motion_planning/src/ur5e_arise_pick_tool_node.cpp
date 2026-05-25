@@ -148,6 +148,10 @@ int main(int argc, char ** argv)
           pick_tool_node->get_logger(),
           "pickObject() result: %s",
           success ? "SUCCESS" : "FAILED");
+
+        ur5e->goToJointGoal({79.77, -104.45, 125.59, -109.84, -85.88,-83.36 }, "Deg");
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+        ur5e->goToJointGoal({80.0, -91.48, 135.00, -130.67, -86.22,-96.5 }, "Deg");
       } else {
         RCLCPP_INFO(
           pick_tool_node->get_logger(),
