@@ -556,8 +556,8 @@ def generate_launch_description():
                     # move_group_node,
                     # test_camera_node,
                     # ur5e_aruco_tracker_node
-                    ur5e_aruco_object_id1_node,
-                    # ur5e_aruco_object_id2_node
+                    #ur5e_aruco_object_id1_node,
+                    ur5e_aruco_object_id2_node
                 ],
             )
         )
