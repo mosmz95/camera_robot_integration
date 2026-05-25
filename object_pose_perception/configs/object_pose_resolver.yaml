@@ -30,5 +30,5 @@ object_pose_resolver:
           rotation_rpy: [0.0, 0.0, 0.0]
 
         marker_to_grasp:
-          translation: [0.0, 0.0, -0.010]
-          rotation_rpy: [0.0, 0.0, 0.0]
+          translation: [0.01, 0.09, -0.040]
+          rotation_rpy: [0.0, 0.0, 3.141592653589793]
