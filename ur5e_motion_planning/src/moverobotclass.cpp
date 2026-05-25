@@ -73,7 +73,7 @@ void MoveRobotClass::goToJointGoal(std::vector<double> JointGoal_inp,std::string
     }
     else if(angletype=="Deg"){
         for(double const &dd : JointGoal_inp){
-            JointGoal.push_back(dd * (180.0 / M_PI));
+            JointGoal.push_back(dd * (M_PI)/180.0);
         }
     }
     RCLCPP_INFO(node->get_logger(), "going to the joint goal:");
