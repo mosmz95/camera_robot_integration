@@ -744,7 +744,32 @@ bool Ur5eArisePickTool::activateCollisionObject(
 }
 
 
+//deactivate/remove the object from the planning scene
+bool Ur5eArisePickTool::deactivateCollisionObject(
+  const std::string & object_id)
+{
+  active_collision_objects_.erase(
+    std::remove_if(
+      active_collision_objects_.begin(),
+      active_collision_objects_.end(),
+      [&object_id](const moveit_msgs::msg::CollisionObject & object)
+      {
+        return object.id == object_id;
+      }),
+    active_collision_objects_.end());
 
+  std::vector<std::string> object_ids;
+  object_ids.push_back(object_id);
+
+  robot_->planning_scene_interface.removeCollisionObjects(object_ids);
+
+  RCLCPP_INFO(
+    this->get_logger(),
+    "Removed world collision object '%s' from planning scene.",
+    object_id.c_str());
+
+  return true;
+}
 
 
 
