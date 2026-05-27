@@ -53,6 +53,10 @@ ros2 run object_pose_perception object_pose_resolver_node \
   --params-file /home/mostafa/workspaces/common/robotiq_gripper_ws/src/object_pose_perception/configs/object_pose_resolver.yaml
 ```
 
+add the table file to rviz:
+```bash
+ros2 run ur5e_motion_planning table_dae_marker_node
+```
 Launch the UR5e MoveIt planning setup with camera integration:
 
 ```bash
