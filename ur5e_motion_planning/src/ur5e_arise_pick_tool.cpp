@@ -828,8 +828,61 @@ bool Ur5eArisePickTool::attachCollisionObjectToRobot(
 }
 
 
+//detach the object from the robot and return it to the world
+bool Ur5eArisePickTool::detachCollisionObjectFromRobot(
+  const std::string & object_id,
+  const std::string & world_frame_id)
+{
+  moveit_msgs::msg::AttachedCollisionObject detach_object;
+  detach_object.object.id = object_id;
+  detach_object.object.operation = moveit_msgs::msg::CollisionObject::REMOVE;
 
+  const bool detach_success =
+    robot_->planning_scene_interface.applyAttachedCollisionObject(detach_object);
 
+  if (!detach_success) {
+    RCLCPP_ERROR(
+      this->get_logger(),
+      "Failed to detach collision object '%s'.",
+      object_id.c_str());
+    return false;
+  }
+
+  const auto it = collision_object_pool_.find(object_id);
+
+  if (it == collision_object_pool_.end()) {
+    RCLCPP_ERROR(
+      this->get_logger(),
+      "Detached object '%s', but no template exists in pool to return it to world.",
+      object_id.c_str());
+    return false;
+  }
+
+  moveit_msgs::msg::CollisionObject world_object = it->second;
+  world_object.header.frame_id = world_frame_id;
+  world_object.operation = moveit_msgs::msg::CollisionObject::ADD;
+
+  const bool world_success =
+    robot_->planning_scene_interface.applyCollisionObject(world_object);
+
+  if (!world_success) {
+    RCLCPP_ERROR(
+      this->get_logger(),
+      "Detached object '%s', but failed to re-add it to world.",
+      object_id.c_str());
+    return false;
+  }
+
+  active_collision_objects_.push_back(world_object);
+
+  RCLCPP_INFO(
+    this->get_logger(),
+    "Detached object '%s' and returned it to world frame '%s'.",
+    object_id.c_str(),
+    world_frame_id.c_str());
+
+  return true;
+}
 
 
 
