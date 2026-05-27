@@ -683,7 +683,65 @@ void Ur5eArisePickTool::registerCollisionObjectTemplate(
     object.id.c_str());
 }
 
+//activate the object in the planning scene with a specific pose,
+bool Ur5eArisePickTool::activateCollisionObject(
+  const std::string & object_id,
+  const geometry_msgs::msg::Pose & pose,
+  const std::string & frame_id)
+{
+  const auto it = collision_object_pool_.find(object_id);
 
+  if (it == collision_object_pool_.end()) {
+    RCLCPP_ERROR(
+      this->get_logger(),
+      "Collision object '%s' was not found in pool.",
+      object_id.c_str());
+    return false;
+  }
+
+  moveit_msgs::msg::CollisionObject object = it->second;
+
+  object.header.frame_id = frame_id;
+  object.operation = moveit_msgs::msg::CollisionObject::ADD;
+
+  if (object.primitive_poses.empty()) {
+    object.primitive_poses.resize(1);
+  }
+
+  object.primitive_poses[0] = pose;
+
+  auto active_it = std::find_if(
+    active_collision_objects_.begin(),
+    active_collision_objects_.end(),
+    [&object_id](const moveit_msgs::msg::CollisionObject & active_object)
+    {
+      return active_object.id == object_id;
+    });
+
+  if (active_it != active_collision_objects_.end()) {
+    *active_it = object;
+  } else {
+    active_collision_objects_.push_back(object);
+  }
+
+  const bool success =
+    robot_->planning_scene_interface.applyCollisionObject(object);
+
+  if (!success) {
+    RCLCPP_ERROR(
+      this->get_logger(),
+      "Failed to apply collision object '%s' to planning scene.",
+      object_id.c_str());
+    return false;
+  }
+
+  RCLCPP_INFO(
+    this->get_logger(),
+    "Activated collision object '%s' in planning scene.",
+    object_id.c_str());
+
+  return true;
+}
 
 
 
