@@ -56,15 +56,18 @@ Ur5eArisePickTool::Ur5eArisePickTool(
 
   // length, width, height
   table_box.dimensions[shape_msgs::msg::SolidPrimitive::BOX_X] = 1.6;
-  table_box.dimensions[shape_msgs::msg::SolidPrimitive::BOX_Y] = 0.8;
+  table_box.dimensions[shape_msgs::msg::SolidPrimitive::BOX_Y] = 0.84;
   table_box.dimensions[shape_msgs::msg::SolidPrimitive::BOX_Z] = 0.92;
 
   geometry_msgs::msg::Pose table_box_pose;
-  table_box_pose.orientation.w = 1.0;
+  table_box_pose.orientation.x = 0.0;
+  table_box_pose.orientation.y = 0.0;
+  table_box_pose.orientation.z = 0.7071067811865476;
+  table_box_pose.orientation.w = 0.7071067811865476;
 
   // If table bottom is on world z=0 and height is 0.75:
-  table_box_pose.position.x = 0.44;
-  table_box_pose.position.y = -0.21;
+  table_box_pose.position.x = -0.15;
+  table_box_pose.position.y = 0.44;
   table_box_pose.position.z = -0.46;
 
   table_collision.primitives.push_back(table_box);
@@ -661,5 +664,37 @@ Ur5eArisePickTool::findCustomLimit(const std::string & joint_name) const
 
   return nullptr;
 }
+
+// Collision object management functions
+//register objects in the pool of objects.
+void Ur5eArisePickTool::registerCollisionObjectTemplate(
+  const moveit_msgs::msg::CollisionObject & object)
+{
+  if (object.id.empty()) {
+    RCLCPP_ERROR(this->get_logger(), "Cannot register collision object with empty id.");
+    return;
+  }
+
+  collision_object_pool_[object.id] = object;
+
+  RCLCPP_INFO(
+    this->get_logger(),
+    "Registered collision object template '%s' in pool.",
+    object.id.c_str());
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 }  // namespace ur5e_motion_planning
