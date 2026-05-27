@@ -123,6 +123,35 @@ private:
   std::string gripper_joint_name_{"robotiq_85_left_knuckle_joint"};
 
   std::vector<JointLimit> custom_joint_limits_;
+  
+  // Collision object management
+  using CollisionObject = moveit_msgs::msg::CollisionObject;
+
+  std::map<std::string, CollisionObject> collision_object_pool_;
+  std::vector<CollisionObject> active_collision_objects_;
+
+  void registerCollisionObjectTemplate(const CollisionObject & object);
+
+  bool activateCollisionObject(
+    const std::string & object_id,
+    const geometry_msgs::msg::Pose & pose,
+    const std::string & frame_id = "world");
+
+  bool deactivateCollisionObject(const std::string & object_id);
+
+  bool attachCollisionObjectToRobot(
+    const std::string & object_id,
+    const std::string & link_name,
+    const std::vector<std::string> & touch_links);
+
+  bool detachCollisionObjectFromRobot(
+    const std::string & object_id,
+    const std::string & world_frame_id = "world");
+
+
+
+
+
 };
 
 }  // namespace ur5e_motion_planning
