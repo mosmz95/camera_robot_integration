@@ -771,8 +771,61 @@ bool Ur5eArisePickTool::deactivateCollisionObject(
   return true;
 }
 
+//attach the object to the robot (after picking)
+bool Ur5eArisePickTool::attachCollisionObjectToRobot(
+  const std::string & object_id,
+  const std::string & link_name,
+  const std::vector<std::string> & touch_links)
+{
+  const auto it = collision_object_pool_.find(object_id);
 
+  if (it == collision_object_pool_.end()) {
+    RCLCPP_ERROR(
+      this->get_logger(),
+      "Cannot attach object '%s': not found in collision object pool.",
+      object_id.c_str());
+    return false;
+  }
 
+  moveit_msgs::msg::AttachedCollisionObject attached_object;
+
+  attached_object.link_name = link_name;
+  attached_object.object = it->second;
+  attached_object.object.operation = moveit_msgs::msg::CollisionObject::ADD;
+
+  /*
+   * These links are allowed to touch the attached object.
+   * Usually this includes gripper fingers, tool flange, suction cup, etc.
+   */
+  attached_object.touch_links = touch_links;
+
+  /*
+   * Remove the object from the world first.
+   * Otherwise MoveIt may see duplicate geometry:
+   * one in the world and one attached to the robot.
+   */
+  deactivateCollisionObject(object_id);
+
+  const bool success =
+    robot_->planning_scene_interface.applyAttachedCollisionObject(attached_object);
+
+  if (!success) {
+    RCLCPP_ERROR(
+      this->get_logger(),
+      "Failed to attach collision object '%s' to link '%s'.",
+      object_id.c_str(),
+      link_name.c_str());
+    return false;
+  }
+
+  RCLCPP_INFO(
+    this->get_logger(),
+    "Attached collision object '%s' to robot link '%s'.",
+    object_id.c_str(),
+    link_name.c_str());
+
+  return true;
+}
 
 
 
