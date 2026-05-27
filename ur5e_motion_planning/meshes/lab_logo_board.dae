@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
+  <asset>
+    <contributor>
+      <authoring_tool>Generated for RViz textured marker plane</authoring_tool>
+    </contributor>
+    <unit name="meter" meter="1"/>
+    <up_axis>Z_UP</up_axis>
+  </asset>
+
+  <library_images>
+    <image id="lab_logo_image" name="lab_logo_image">
+      <init_from>Lab_logo.png</init_from>
+    </image>
+  </library_images>
+
+  <library_effects>
+    <effect id="lab_logo_effect">
+      <profile_COMMON>
+        <newparam sid="lab_logo_surface">
+          <surface type="2D">
+            <init_from>lab_logo_image</init_from>
+          </surface>
+        </newparam>
+        <newparam sid="lab_logo_sampler">
+          <sampler2D>
+            <source>lab_logo_surface</source>
+          </sampler2D>
+        </newparam>
+        <technique sid="common">
+          <phong>
+            <emission>
+              <color>0 0 0 1</color>
+            </emission>
+            <ambient>
+              <color>1 1 1 1</color>
+            </ambient>
+            <diffuse>
+              <texture texture="lab_logo_sampler" texcoord="UVMap"/>
+            </diffuse>
+            <specular>
+              <color>0 0 0 1</color>
+            </specular>
+            <shininess>
+              <float>0</float>
+            </shininess>
+            <transparent opaque="A_ONE">
+              <texture texture="lab_logo_sampler" texcoord="UVMap"/>
+            </transparent>
+            <transparency>
+              <float>1.0</float>
+            </transparency>
+          </phong>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+
+  <library_materials>
+    <material id="lab_logo_material" name="lab_logo_material">
+      <instance_effect url="#lab_logo_effect"/>
+    </material>
+  </library_materials>
+
+  <library_geometries>
+    <geometry id="lab_logo_plane_geometry" name="lab_logo_plane_geometry">
+      <mesh>
+        <source id="lab_logo_positions">
+          <float_array id="lab_logo_positions_array" count="12">
+            -1.001700680 -0.500000000 0
+             1.001700680 -0.500000000 0
+             1.001700680  0.500000000 0
+            -1.001700680  0.500000000 0
+          </float_array>
+          <technique_common>
+            <accessor source="#lab_logo_positions_array" count="4" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+
+        <source id="lab_logo_uvs">
+          <float_array id="lab_logo_uvs_array" count="8">
+            0 0
+            1 0
+            1 1
+            0 1
+          </float_array>
+          <technique_common>
+            <accessor source="#lab_logo_uvs_array" count="4" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+
+        <vertices id="lab_logo_vertices">
+          <input semantic="POSITION" source="#lab_logo_positions"/>
+        </vertices>
+
+        <triangles count="2" material="lab_logo_material">
+          <input semantic="VERTEX" source="#lab_logo_vertices" offset="0"/>
+          <input semantic="TEXCOORD" source="#lab_logo_uvs" offset="1" set="0"/>
+          <p>
+            0 0 1 1 2 2
+            0 0 2 2 3 3
+          </p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="lab_logo_plane" name="lab_logo_plane">
+        <instance_geometry url="#lab_logo_plane_geometry">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="lab_logo_material" target="#lab_logo_material">
+                <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>
