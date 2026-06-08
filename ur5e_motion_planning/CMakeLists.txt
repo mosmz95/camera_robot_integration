@@ -20,6 +20,11 @@ find_package(trajectory_msgs REQUIRED)
 find_package(rclcpp_action REQUIRED)
 find_package(object_pose_interfaces REQUIRED)
 
+find_package(realsense2_camera_msgs REQUIRED)
+find_package(cv_bridge REQUIRED)
+find_package(tf2_ros REQUIRED)
+find_package(OpenCV REQUIRED)
+
 set(MOVEIT_INCLUDE_DEPENDS
   moveit_ros_planning_interface
   moveit_visual_tools
@@ -79,10 +84,39 @@ ament_target_dependencies(
   visualization_msgs
 )
 
+
+
+add_executable(aruco_pose_estimation_node
+  src/aruco_pose_estimation_node.cpp
+)
+
+target_include_directories(aruco_pose_estimation_node PUBLIC
+  include
+  ${OpenCV_INCLUDE_DIRS}
+)
+
+ament_target_dependencies(aruco_pose_estimation_node
+  rclcpp
+  sensor_msgs
+  geometry_msgs
+  realsense2_camera_msgs
+  cv_bridge
+  tf2_ros
+)
+
+
+
+target_link_libraries(aruco_pose_estimation_node
+  ${OpenCV_LIBRARIES}
+)
+
+
+
 install(TARGETS
   ur5e_aruco_tracker
   ur5e_arise_pick_tool_node
   table_dae_marker_node
+  aruco_pose_estimation_node
   DESTINATION   lib/${PROJECT_NAME}
 )
 
