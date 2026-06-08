@@ -520,7 +520,7 @@ def generate_launch_description():
             {"use_sim_time": use_sim_time},
             {"object_name": "object_1"},
             {"marker_id": 1},
-            {"marker_frame": "aruco_marker_1"},
+            {"marker_frame": "aruco_marker_DICT_6X6_50_1"},
             {"target_frame": "world"},
             {"auto_start": True},
             
@@ -536,7 +536,8 @@ def generate_launch_description():
             {"use_sim_time": use_sim_time},
             {"object_name": "object_2"},
             {"marker_id": 2},
-            {"marker_frame": "aruco_marker_2"},
+            # {"marker_frame": "aruco_marker_2"},
+            {"marker_frame": "aruco_marker_DICT_6X6_50_2"},
             {"target_frame": "world"},
             {"auto_start": True},
             
@@ -556,7 +557,7 @@ def generate_launch_description():
                     # move_group_node,
                     # test_camera_node,
                     # ur5e_aruco_tracker_node
-                    #ur5e_aruco_object_id1_node,
+                    # ur5e_aruco_object_id1_node,
                     ur5e_aruco_object_id2_node
                 ],
             )
