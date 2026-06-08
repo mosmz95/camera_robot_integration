@@ -137,6 +137,12 @@ int main(int argc, char ** argv)
         pick_tool_node->get_logger(),
         "Approach succeeded, proceeding with pickObject().");
         std::this_thread::sleep_for(std::chrono::seconds(1));  // Optional delay before pick
+        pick_tool_node->registerArucoHollowBoxCollisionObjects(
+            pick_tool_node->last_resolved_object_pose_, // use the last resolved pose for the box
+            0.21, // outer_length
+            0.14, // outer_width
+            0.007, // wall_thickness
+            0.08 );  // wall_height_z
         const bool success =
           pick_tool_node->pickObject(
             object_name,
@@ -149,9 +155,20 @@ int main(int argc, char ** argv)
           "pickObject() result: %s",
           success ? "SUCCESS" : "FAILED");
 
-        ur5e->goToJointGoal({79.77, -104.45, 125.59, -109.84, -85.88,-83.36 }, "Deg");
+         pick_tool_node->attachArucoHollowBoxToRobot("robotiq_85_left_finger_tip_link", {
+          "robotiq_85_left_finger_tip_link",
+          "robotiq_85_right_finger_tip_link",
+          "robotiq_85_left_inner_knuckle_link",
+          "robotiq_85_right_inner_knuckle_link"});
+        std::this_thread::sleep_for(std::chrono::seconds(2)); 
+        ur5e->goToJointGoal({79.77, -104.45, 125.59, 250.16, -85.88,-83.36 }, "Deg");
         std::this_thread::sleep_for(std::chrono::seconds(1));
-        ur5e->goToJointGoal({80.0, -91.48, 135.00, -130.67, -86.22,-96.5 }, "Deg");
+        ur5e->goToJointGoal({80.0, -91.48, 135.00, 229.33, -86.22,-96.5 }, "Deg");
+        if (!pick_tool_node->openGripper()) {
+          RCLCPP_WARN(pick_tool_node->get_logger(), "Failed to open gripper before approach.");
+         
+        }
+        pick_tool_node->detachArucoHollowBoxFromRobot("world");
       } else {
         RCLCPP_INFO(
           pick_tool_node->get_logger(),
