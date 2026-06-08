@@ -26,7 +26,7 @@ object_pose_resolver:
         marker_frame: "aruco_marker_2"
 
         marker_to_object:
-          translation: [0.0, 0.0, 0.030]
+          translation: [-0.05, 0.075, -0.03]
           rotation_rpy: [0.0, 0.0, 0.0]
 
         marker_to_grasp:
