@@ -68,14 +68,74 @@ Ur5eArisePickTool::Ur5eArisePickTool(
   // If table bottom is on world z=0 and height is 0.75:
   table_box_pose.position.x = -0.15;
   table_box_pose.position.y = 0.44;
-  table_box_pose.position.z = -0.46;
+  table_box_pose.position.z = -0.46-0.03;
 
   table_collision.primitives.push_back(table_box);
   table_collision.primitive_poses.push_back(table_box_pose);
   table_collision.operation = moveit_msgs::msg::CollisionObject::ADD;
 
-  robot_->planning_scene_interface.applyCollisionObject(table_collision);
+  registerCollisionObjectTemplate(table_collision);
 
+
+  activateCollisionObject("table_collision_box", table_box_pose,"world");
+  // robot_->planning_scene_interface.applyCollisionObject(table_collision);
+
+  moveit_msgs::msg::CollisionObject pcb_container_collision;
+  pcb_container_collision.header.frame_id = "world";
+  pcb_container_collision.id = "pcb_container_collision_box";
+  shape_msgs::msg::SolidPrimitive pcb_container_box;
+  pcb_container_box.type = shape_msgs::msg::SolidPrimitive::BOX;
+  pcb_container_box.dimensions.resize(3);
+
+  // length, width, height
+  pcb_container_box.dimensions[shape_msgs::msg::SolidPrimitive::BOX_X] = 0.2;
+  pcb_container_box.dimensions[shape_msgs::msg::SolidPrimitive::BOX_Y] = 0.01;
+  pcb_container_box.dimensions[shape_msgs::msg::SolidPrimitive::BOX_Z] = 0.1;
+
+  geometry_msgs::msg::Pose pcb_container_box_pose;
+  pcb_container_box_pose.orientation.x = 0.0;
+  pcb_container_box_pose.orientation.y = 0.0;
+  pcb_container_box_pose.orientation.z = 0.0;
+  pcb_container_box_pose.orientation.w = 1.0;
+
+  // If table bottom is on world z=0 and height is 0.75: 0.6267 0.3753 -0.2829
+  pcb_container_box_pose.position.x = 0.6267;
+  pcb_container_box_pose.position.y = 0.3753;
+  pcb_container_box_pose.position.z = -0.2829+0.05; // the center of the box is 5cm above the bottom of the box, which is the height of the plate below the robot
+
+  pcb_container_collision.primitives.push_back(pcb_container_box);
+  pcb_container_collision.primitive_poses.push_back(pcb_container_box_pose);
+  pcb_container_collision.operation = moveit_msgs::msg::CollisionObject::ADD;
+
+  geometry_msgs::msg::PoseStamped aruco_pose;
+  aruco_pose.header.frame_id = "world";
+
+  aruco_pose.pose.position.x = 0.6267;
+  aruco_pose.pose.position.y = 0.3753;
+  aruco_pose.pose.position.z = -0.2829;
+
+  aruco_pose.pose.orientation.x = 0.0;
+  aruco_pose.pose.orientation.y = 0.0;
+  aruco_pose.pose.orientation.z = 0.0;
+  aruco_pose.pose.orientation.w = 1.0;
+  // registerArucoHollowBoxCollisionObjects(
+  //           aruco_pose, // use the last resolved pose for the box
+  //           0.21, // outer_length
+  //           0.14, // outer_width
+  //           0.007, // wall_thickness
+  //           0.08, // wall_height_z
+  //           0.09/2.0); // bottom_to_center_z_offset
+  // registerArucoHollowBoxCollisionObjects(
+  //     aruco_pose,
+  //     0.14, // outer_length_x
+  //     0.21,
+  //     0.007, // wall_thickness
+  //     0.08, // wall_height_z
+  //     0.09); // bottom_to_center_z_offset
+
+  // registerCollisionObjectTemplate(pcb_container_collision);
+
+  // activateCollisionObject("pcb_container_collision_box", pcb_container_box_pose,"world");
 }
 
 bool Ur5eArisePickTool::pickObject(
@@ -353,7 +413,8 @@ Ur5eArisePickTool::resolveObjectPose(
     this->get_logger(),
     "Resolve-object-pose succeeded: %s",
     result->message.c_str());
-
+  
+  last_resolved_object_pose_ = result->object_pose;
   return result->grasp_pose;
 }
 
@@ -884,6 +945,286 @@ bool Ur5eArisePickTool::detachCollisionObjectFromRobot(
   return true;
 }
 
+std::vector<moveit_msgs::msg::CollisionObject>
+Ur5eArisePickTool::makeArucoHollowBoxCollisionObjects(
+  const geometry_msgs::msg::PoseStamped & box_center_pose,
+  const double outer_length,
+  const double outer_width,
+  const double wall_thickness,
+  const double wall_height_z) const
+{
+  std::vector<moveit_msgs::msg::CollisionObject> walls;
+  walls.reserve(4);
+
+  if (outer_length <= 0.0 ||
+      outer_width <= 0.0 ||
+      wall_thickness <= 0.0 ||
+      wall_height_z <= 0.0)
+  {
+    RCLCPP_ERROR(
+      this->get_logger(),
+      "Invalid hollow box dimensions. length=%.4f width=%.4f thickness=%.4f height=%.4f",
+      outer_length,
+      outer_width,
+      wall_thickness,
+      wall_height_z);
+    return walls;
+  }
+
+  if (wall_thickness >= outer_length || wall_thickness >= outer_width) {
+    RCLCPP_ERROR(
+      this->get_logger(),
+      "Invalid hollow box: wall thickness %.4f is too large for outer size [%.4f, %.4f].",
+      wall_thickness,
+      outer_length,
+      outer_width);
+    return walls;
+  }
+
+  /*
+   * T_frame_aruco:
+   * Transform from aruco local frame to the pose frame, e.g. world.
+   */
+  tf2::Transform T_frame_aruco;
+  tf2::fromMsg(box_center_pose.pose, T_frame_aruco);
+
+  const std::string & frame_id = box_center_pose.header.frame_id;
+
+  /*
+   * We assume the hollow box is centered on the Aruco frame in x/y.
+   *
+   * Local Aruco frame convention used here:
+   *   +Y = container length direction
+   *   +X = container width direction
+   *   +Z = wall height direction
+   *
+   * Wall centers in the Aruco frame:
+   *
+   *   wall_1: +Y side
+   *   wall_2: -Y side
+   *   wall_3: +X side
+   *   wall_4: -X side
+   */
+  struct WallSpec
+  {
+    std::string id;
+    double size_x;
+    double size_y;
+    double size_z;
+    double local_x;
+    double local_y;
+    double local_z;
+  };
+
+  const double half_y = outer_length * 0.5;
+  const double half_x = outer_width * 0.5;
+  const double z_center = -wall_height_z * 0.5; // center of box is on the top of box. 
+
+  const std::array<WallSpec, 4> specs = {{
+    {
+      "aruco_wall_1",
+      outer_width,
+      wall_thickness,
+      wall_height_z,
+      0.0,
+      half_y - wall_thickness * 0.5,
+      z_center
+    },
+    {
+      "aruco_wall_2",
+      outer_width,
+      wall_thickness,
+      wall_height_z,
+      0.0,
+      -half_y + wall_thickness * 0.5,
+      z_center
+    },
+    {
+      "aruco_wall_3",
+      wall_thickness,
+      outer_length,
+
+      wall_height_z,
+      half_x - wall_thickness * 0.5,
+      0.0,
+      z_center
+    },
+    {
+      "aruco_wall_4",
+      wall_thickness,
+      outer_length,
+
+      wall_height_z,
+      -half_x + wall_thickness * 0.5,
+      0.0,
+      z_center
+    }
+  }};
+
+  for (const auto & spec : specs) {
+    moveit_msgs::msg::CollisionObject wall;
+    wall.header.frame_id = frame_id;
+    wall.id = spec.id;
+
+    shape_msgs::msg::SolidPrimitive box;
+    box.type = shape_msgs::msg::SolidPrimitive::BOX;
+    box.dimensions.resize(3);
+    box.dimensions[shape_msgs::msg::SolidPrimitive::BOX_X] = spec.size_x;
+    box.dimensions[shape_msgs::msg::SolidPrimitive::BOX_Y] = spec.size_y;
+    box.dimensions[shape_msgs::msg::SolidPrimitive::BOX_Z] = spec.size_z;
+
+    /*
+     * Local wall pose relative to Aruco frame.
+     */
+    tf2::Transform T_center_box_to_center_of_wall;
+    T_center_box_to_center_of_wall.setIdentity();
+    T_center_box_to_center_of_wall.setOrigin(
+      tf2::Vector3(
+        spec.local_x,
+        spec.local_y,
+        spec.local_z));
+
+    /*
+     * No extra local rotation is needed because the wall boxes are axis-aligned
+     * with the Aruco frame. The Aruco orientation itself rotates the whole box.
+     */
+    T_center_box_to_center_of_wall.setRotation(tf2::Quaternion(0.0, 0.0, 0.0, 1.0));
+
+    /*
+     * Transform wall pose back into the original Aruco pose frame, e.g. world.
+     */
+    const tf2::Transform T_frame_wall = T_frame_aruco * T_center_box_to_center_of_wall;
+
+    geometry_msgs::msg::Pose wall_pose;
+    wall_pose.position.x = T_frame_wall.getOrigin().x();
+    wall_pose.position.y = T_frame_wall.getOrigin().y();
+    wall_pose.position.z = T_frame_wall.getOrigin().z();
+    wall_pose.orientation = tf2::toMsg(T_frame_wall.getRotation());
+    wall.primitives.push_back(box);
+    wall.primitive_poses.push_back(wall_pose);
+    wall.operation = moveit_msgs::msg::CollisionObject::ADD;
+
+    walls.push_back(wall);
+  }
+
+  return walls;
+}
+
+bool Ur5eArisePickTool::registerArucoHollowBoxCollisionObjects(
+  const geometry_msgs::msg::PoseStamped & box_center_pose,
+  const double outer_length_x,
+  const double outer_width_y,
+  const double wall_thickness,
+  const double wall_height_z)
+{
+  const auto walls =
+    makeArucoHollowBoxCollisionObjects(
+      box_center_pose,
+      outer_length_x,
+      outer_width_y,
+      wall_thickness,
+      wall_height_z);
+
+  if (walls.size() != 4) {
+    RCLCPP_ERROR(
+      this->get_logger(),
+      "Failed to create Aruco hollow box collision objects.");
+    return false;
+  }
+
+  for (const auto & wall : walls) {
+    registerCollisionObjectTemplate(wall);
+
+    auto active_it = std::find_if(
+      active_collision_objects_.begin(),
+      active_collision_objects_.end(),
+      [&wall](const moveit_msgs::msg::CollisionObject & active_object)
+      {
+        return active_object.id == wall.id;
+      });
+
+    if (active_it != active_collision_objects_.end()) {
+      *active_it = wall;
+    } else {
+      active_collision_objects_.push_back(wall);
+    }
+  }
+
+  const bool success =
+    robot_->planning_scene_interface.applyCollisionObjects(walls);
+
+  if (!success) {
+    RCLCPP_ERROR(
+      this->get_logger(),
+      "Failed to apply Aruco hollow box collision objects to planning scene.");
+    return false;
+  }
+
+  RCLCPP_INFO(
+    this->get_logger(),
+    "Registered and activated Aruco hollow box collision objects: aruco_wall_1..aruco_wall_4");
+  return true;
+}
 
 
+bool Ur5eArisePickTool::attachArucoHollowBoxToRobot(
+  const std::string & link_name,
+  const std::vector<std::string> & touch_links)
+{
+  const std::vector<std::string> wall_ids = {
+    "aruco_wall_1",
+    "aruco_wall_2",
+    "aruco_wall_3",
+    "aruco_wall_4"
+  };
+
+  bool all_success = true;
+
+  for (const auto & wall_id : wall_ids) {
+    const bool success =
+      attachCollisionObjectToRobot(
+        wall_id,
+        link_name,
+        touch_links);
+
+    if (!success) {
+      RCLCPP_ERROR(
+        this->get_logger(),
+        "Failed to attach wall '%s' to robot.",
+        wall_id.c_str());
+      all_success = false;
+    }
+  }
+
+  return all_success;
+}
+bool Ur5eArisePickTool::detachArucoHollowBoxFromRobot(
+  const std::string & world_frame_id)
+{
+  const std::vector<std::string> wall_ids = {
+    "aruco_wall_1",
+    "aruco_wall_2",
+    "aruco_wall_3",
+    "aruco_wall_4"
+  };
+
+  bool all_success = true;
+
+  for (const auto & wall_id : wall_ids) {
+    const bool success =
+      detachCollisionObjectFromRobot(
+        wall_id,
+        world_frame_id);
+
+    if (!success) {
+      RCLCPP_ERROR(
+        this->get_logger(),
+        "Failed to detach wall '%s' from robot.",
+        wall_id.c_str());
+      all_success = false;
+    }
+  }
+
+  return all_success;
+}
 }  // namespace ur5e_motion_planning
