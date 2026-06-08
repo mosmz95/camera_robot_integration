@@ -1,0 +1,3 @@
+#ifndef ARUCO_KALMAN_WRAPPER_HPP
+#define ARUCO_KALMAN_WRAPPER_HPP  
+#endif
