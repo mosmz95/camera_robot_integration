@@ -9,8 +9,8 @@ aruco_pose_estimation:
     # Each entry format is: "id:dictionary_class:size_m"
     # "class" here means OpenCV ArUco dictionary class.
     markers:
-      - "2:DICT_6X6_50:0.027"
       - "1:DICT_6X6_50:0.027"
+      - "2:DICT_6X6_50:0.027"
       # - "1:DICT_4X4_50:0.0463"
 
     depth_patch_size: 5
@@ -18,9 +18,9 @@ aruco_pose_estimation:
     draw_axis_length_m: 0.03
 
     kalman:
-      process_position_noise: 1.0e-6
-      process_orientation_noise: 1.0e-7
+      process_position_noise: 1.0e-5
+      process_orientation_noise: 1.0e-4
       measurement_position_noise: 1.0e-5
-      measurement_orientation_noise: 1.0e-2
-      initial_position_covariance: 1.0
-      initial_orientation_covariance: 1.0
+      measurement_orientation_noise: 1.0e-3
+      initial_position_covariance: 0.01
+      initial_orientation_covariance: 0.1
