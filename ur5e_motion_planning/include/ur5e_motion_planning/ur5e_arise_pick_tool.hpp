@@ -60,6 +60,53 @@ public:
   bool openGripper();
   bool closeGripper();
 
+  // Collision object management
+  using CollisionObject = moveit_msgs::msg::CollisionObject;
+
+  std::map<std::string, CollisionObject> collision_object_pool_;
+  std::vector<CollisionObject> active_collision_objects_;
+
+  void registerCollisionObjectTemplate(const CollisionObject & object);
+
+  bool activateCollisionObject(
+    const std::string & object_id,
+    const geometry_msgs::msg::Pose & pose,
+    const std::string & frame_id = "world");
+
+  bool deactivateCollisionObject(const std::string & object_id);
+
+  bool attachCollisionObjectToRobot(
+    const std::string & object_id,
+    const std::string & link_name,
+    const std::vector<std::string> & touch_links);
+
+  bool detachCollisionObjectFromRobot(
+    const std::string & object_id,
+    const std::string & world_frame_id = "world");
+  
+  std::vector<moveit_msgs::msg::CollisionObject>
+  makeArucoHollowBoxCollisionObjects(
+    const geometry_msgs::msg::PoseStamped & aruco_pose,
+    const double outer_length_x,
+    const double outer_width_y,
+    const double wall_thickness,
+    const double wall_height_z ) const;
+  
+  bool registerArucoHollowBoxCollisionObjects(
+    const geometry_msgs::msg::PoseStamped & aruco_pose,
+    const double outer_length_x,
+    const double outer_width_y,
+    const double wall_thickness,
+    const double wall_height_z );
+
+  bool attachArucoHollowBoxToRobot(
+    const std::string & link_name,
+    const std::vector<std::string> & touch_links);
+
+  bool detachArucoHollowBoxFromRobot(const std::string & world_frame_id);
+
+  geometry_msgs::msg::PoseStamped last_resolved_object_pose_;  
+
 private:
   struct JointLimit
   {
@@ -100,7 +147,7 @@ private:
 
   const JointLimit * findCustomLimit(const std::string & joint_name) const;
 
-private:
+
   std::shared_ptr<moveit_interface_cpp::MoveRobotClass> robot_;
 
   rclcpp_action::Client<ResolveObjectPose>::SharedPtr resolve_pose_client_;
@@ -124,31 +171,7 @@ private:
 
   std::vector<JointLimit> custom_joint_limits_;
   
-  // Collision object management
-  using CollisionObject = moveit_msgs::msg::CollisionObject;
-
-  std::map<std::string, CollisionObject> collision_object_pool_;
-  std::vector<CollisionObject> active_collision_objects_;
-
-  void registerCollisionObjectTemplate(const CollisionObject & object);
-
-  bool activateCollisionObject(
-    const std::string & object_id,
-    const geometry_msgs::msg::Pose & pose,
-    const std::string & frame_id = "world");
-
-  bool deactivateCollisionObject(const std::string & object_id);
-
-  bool attachCollisionObjectToRobot(
-    const std::string & object_id,
-    const std::string & link_name,
-    const std::vector<std::string> & touch_links);
-
-  bool detachCollisionObjectFromRobot(
-    const std::string & object_id,
-    const std::string & world_frame_id = "world");
-
-
+  
 
 
 
