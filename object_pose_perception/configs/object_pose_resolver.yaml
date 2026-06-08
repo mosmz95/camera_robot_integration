@@ -12,7 +12,7 @@ object_pose_resolver:
     # These are transforms from marker frame to object/grasp frames.
     objects:
       object_1:
-        marker_frame: "aruco_marker_1"
+        marker_frame: "aruco_marker_DICT_6X6_50_1"
 
         marker_to_object:
           translation: [-0.022, 0.065, 0.08] # the position of the object with respect to the marker coordinate
@@ -23,7 +23,7 @@ object_pose_resolver:
           rotation_rpy: [0.0, 0.0, 1.570879632679] # rotation of around z, to avoid collision with other heating tool[rad].
 
       object_2:
-        marker_frame: "aruco_marker_2"
+        marker_frame: "aruco_marker_DICT_6X6_50_2"
 
         marker_to_object:
           translation: [-0.05, 0.075, -0.03]
